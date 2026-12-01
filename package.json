@@ -2260,7 +2260,7 @@
     "@simple-git/argv-parser": "^2.0.1",
     "@tiptap/extension-link": "^3.35.0",
     "@tiptap/extension-mention": "^3.35.0",
-    "@tiptap/extension-placeholder": "^3.35.0",
+    "@tiptap/extension-placeholder": "^3.35.1",
     "@tiptap/extension-table": "^3.35.0",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",
