@@ -5,44 +5,47 @@ import { useRef, useCallback } from 'react';
  * Returns a callback ref to attach to the panel and a mousedown handler for the handle.
  *
  * There is no fixed maximum: the panel can grow until the flexible siblings in the
- * same flex row (the ones with flex-grow > 0) reach their CSS min-width, so on wide
- * screens every panel can be pushed to one side. The panel itself is laid out as
- * `flex: 0 1 <width>` with `min-width: <min>`, so when the window narrows it shrinks
- * down to `min` instead of being clipped, and gets its width back when it widens.
+ * same flex row or column (the ones with flex-grow > 0) reach their CSS min-width or
+ * min-height, so on wide screens every panel can be pushed to one side. The panel itself
+ * is laid out as `flex: 0 1 <size>` with a minimum of `min`, so when there is less room
+ * it shrinks down to `min` instead of being clipped, and gets its size back when there is more.
  *
  * @param direction  'right' = dragging handle resizes the panel on its left
  *                   'left'  = dragging handle resizes the panel on its right
- * @param initial    Initial pixel width
- * @param min        Minimum pixel width
+ *                   'up'    = dragging handle resizes the panel below it
+ * @param initial    Initial pixel width, or height for 'up'
+ * @param min        Minimum pixel width, or height for 'up'
  */
 export function useResize(
-  direction: 'right' | 'left',
+  direction: 'right' | 'left' | 'up',
   initial: number,
   min: number,
 ) {
   const elRef = useRef<HTMLDivElement | null>(null);
-  const widthRef = useRef(initial);
+  const sizeRef = useRef(initial);
+  const axis: Axis = direction === 'up' ? 'height' : 'width';
 
-  // Apply the current width whenever the panel mounts, so a panel that is unmounted
-  // and mounted again (e.g. the commit detail) keeps the width the user dragged it to.
+  // Apply the current size whenever the panel mounts, so a panel that is unmounted
+  // and mounted again (e.g. the commit detail) keeps the size the user dragged it to.
   const panelRef = useCallback((el: HTMLDivElement | null) => {
     elRef.current = el;
-    if (el) applyWidth(el, widthRef.current, min);
-  }, [min]);
+    if (el) applySize(el, axis, sizeRef.current, min);
+  }, [axis, min]);
 
   const onMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     const panel = elRef.current;
     if (!panel) return;
-    const startX = e.clientX;
-    const startWidth = panel.offsetWidth;
-    const max = Math.max(startWidth, maxWidth(panel));
+    const pointer = (ev: MouseEvent | React.MouseEvent) => axis === 'height' ? ev.clientY : ev.clientX;
+    const start = pointer(e);
+    const startSize = axis === 'height' ? panel.offsetHeight : panel.offsetWidth;
+    const max = Math.max(startSize, maxSize(panel, axis));
 
     const onMove = (ev: MouseEvent) => {
-      const delta = direction === 'right' ? ev.clientX - startX : startX - ev.clientX;
-      const next = Math.min(max, Math.max(min, startWidth + delta));
-      widthRef.current = next;
-      if (elRef.current) applyWidth(elRef.current, next, min);
+      const delta = direction === 'right' ? pointer(ev) - start : start - pointer(ev);
+      const next = Math.min(max, Math.max(min, startSize + delta));
+      sizeRef.current = next;
+      if (elRef.current) applySize(elRef.current, axis, next, min);
     };
 
     const onUp = () => {
@@ -52,23 +55,26 @@ export function useResize(
       document.body.style.userSelect = '';
     };
 
-    document.body.style.cursor = 'col-resize';
+    document.body.style.cursor = axis === 'height' ? 'row-resize' : 'col-resize';
     document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
-  }, [direction, min]);
+  }, [direction, axis, min]);
 
   return { panelRef, onMouseDown };
 }
 
-function applyWidth(el: HTMLDivElement, width: number, min: number) {
-  el.style.width = `${width}px`;
-  el.style.flex = `0 1 ${width}px`;
-  el.style.minWidth = `${min}px`;
+type Axis = 'width' | 'height';
+
+function applySize(el: HTMLDivElement, axis: Axis, size: number, min: number) {
+  el.style[axis] = `${size}px`;
+  el.style.flex = `0 1 ${size}px`;
+  if (axis === 'height') el.style.minHeight = `${min}px`;
+  else el.style.minWidth = `${min}px`;
 }
 
-/** Widest the panel can get: the row width minus the fixed siblings and the min-width of the flexible ones. */
-function maxWidth(panel: HTMLElement): number {
+/** Largest the panel can get: the parent's size minus the fixed siblings and the minimum size of the flexible ones. */
+function maxSize(panel: HTMLElement, axis: Axis): number {
   const parent = panel.parentElement;
   if (!parent) return Infinity;
   let taken = 0;
@@ -76,7 +82,9 @@ function maxWidth(panel: HTMLElement): number {
     if (sibling === panel || !(sibling instanceof HTMLElement)) continue;
     const style = getComputedStyle(sibling);
     if (style.display === 'none' || style.position === 'absolute' || style.position === 'fixed') continue;
-    taken += parseFloat(style.flexGrow) > 0 ? parseFloat(style.minWidth) || 0 : sibling.offsetWidth;
+    const minimum = axis === 'height' ? style.minHeight : style.minWidth;
+    const size = axis === 'height' ? sibling.offsetHeight : sibling.offsetWidth;
+    taken += parseFloat(style.flexGrow) > 0 ? parseFloat(minimum) || 0 : size;
   }
-  return parent.clientWidth - taken;
+  return (axis === 'height' ? parent.clientHeight : parent.clientWidth) - taken;
 }

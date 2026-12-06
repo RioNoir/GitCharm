@@ -55,11 +55,14 @@ function App() {
   const pendingRef = useRef<Map<string, (msg: HostToLogMsg) => void>>(new Map());
   const { panelRef: sidebarRef, onMouseDown: onSidebarResize } = useResize('right', 250, 120);
   const { panelRef: detailRef, onMouseDown: onDetailResize } = useResize('left', 380, 200);
+  const { panelRef: detailBelowRef, onMouseDown: onDetailBelowResize } = useResize('up', 300, 120);
   const [detailCollapsed, setDetailCollapsed] = useState(false);
   const [layoutByLocation, setLayoutByLocation] = useState(initialLayout);
   const [columns, setColumns] = useState<LogColumns>({ author: true, avatar: true, date: true, hash: true, refs: true });
   const [viewLocation, setViewLocation] = useState(detectViewLocation);
   const { filtersHidden, sidebarHidden } = layoutByLocation[viewLocation];
+  // A side bar is too narrow for the detail beside the list, so there it goes below at full width.
+  const detailBelowList = viewLocation === 'sideBar';
   const [themeVersion, setThemeVersion] = useState(0);
   const [multiSelectedCommits, setMultiSelectedCommits] = useState<CommitNode[]>([]);
   // The selection shown in the detail pane, its commits oldest first
@@ -565,6 +568,28 @@ function App() {
   );
 
   const hasSelectedCommit = !!store.selectedCommit || !!commitSelection;
+  const showDetail = hasSelectedCommit && !detailCollapsed;
+
+  const commitDetail = (
+    <CommitDetail
+      commit={newestSelected ?? store.selectedCommit}
+      selection={commitSelection ?? undefined}
+      onSelectionModeChange={canCompareSnapshots ? setSelectionMode : undefined}
+      files={commitSelection ? rangeFiles : store.commitFiles}
+      selectedFile={store.selectedFile}
+      loadingFiles={commitSelection ? loadingRangeFiles : store.loadingFiles}
+      repoColor={selectedRepoColor}
+      repoColors={repoColors}
+      repos={store.repos}
+      iconTheme={store.iconTheme}
+      onSelectFile={store.selectFile}
+      onClose={() => setDetailCollapsed(true)}
+      refColors={graphLayout.refColors}
+      themeVersion={themeVersion}
+      activeProfile={store.activeProfile}
+      belowList={detailBelowList}
+    />
+  );
 
   const showNoRepo = store.repos.length === 0 && store.initialized;
   const noRepoOverlay = showNoRepo ? (
@@ -692,70 +717,54 @@ function App() {
         />
         {!sidebarHidden && <ResizeHandle onMouseDown={onSidebarResize} />}
 
-        {/* Commit list (center) */}
+        {/* Commit list (center). It keeps this place in the tree in both layouts, so switching between them doesn't remount it and lose its scroll position and selection. */}
         <div style={commitColumn}>
-          <CommitList
-            layout={graphLayout}
-            selectedHash={store.selectedCommit ? `${store.selectedCommit.hash}:${store.selectedCommit.repoId}` : null}
-            repoColors={repoColors}
-            repos={store.repos}
-            branches={store.branches}
-            activeRepoId={store.commitFilters.repoId}
-            currentBranchByRepo={currentBranchByRepo}
-            headHashByRepo={headHashByRepo}
-            onSelect={(commit) => {
-              const same = store.selectedCommit?.hash === commit.hash && store.selectedCommit?.repoId === commit.repoId;
-              if (same) {
-                if (detailCollapsed) { setDetailCollapsed(false); return; }
-                store.selectCommit(null);
-                return;
-              }
-              store.selectCommit(commit);
-              setDetailCollapsed(false);
-            }}
-            onMultiSelectionChange={handleMultiSelectionChange}
-            onLoadMore={handleLoadMore}
-            hasMore={store.hasMore}
-            storeHasMore={store.hasMore}
-            loading={store.loadingCommits}
-            backgroundLoading={store.backgroundLoading}
-            scrollTarget={store.pendingScrollTarget}
-            onScrollTargetHandled={() => store.setPendingScrollTarget(null)}
-            aiEnabled={store.aiEnabled}
-            themeVersion={themeVersion}
-            activeProfile={store.activeProfile}
-            emptyState={compareEmptyState}
-            compareSideLabels={compareSideLabels}
-            commitLimitReached={store.hasMore ? null : store.commitLimitReached}
-            hideDate={viewLocation === 'sideBar'}
-            columns={columns}
-          />
-        </div>
-
-        {hasSelectedCommit && !detailCollapsed && <ResizeHandle onMouseDown={onDetailResize} />}
-
-        {/* Commit detail (right) — hidden when no commit selected or closed */}
-        {hasSelectedCommit && !detailCollapsed && (
-          <div ref={detailRef} style={detailPane}>
-            <CommitDetail
-              commit={newestSelected ?? store.selectedCommit}
-              selection={commitSelection ?? undefined}
-              onSelectionModeChange={canCompareSnapshots ? setSelectionMode : undefined}
-              files={commitSelection ? rangeFiles : store.commitFiles}
-              selectedFile={store.selectedFile}
-              loadingFiles={commitSelection ? loadingRangeFiles : store.loadingFiles}
-              repoColor={selectedRepoColor}
+          <div style={detailBelowList ? commitListAboveDetail : commitListPane}>
+            <CommitList
+              layout={graphLayout}
+              selectedHash={store.selectedCommit ? `${store.selectedCommit.hash}:${store.selectedCommit.repoId}` : null}
               repoColors={repoColors}
               repos={store.repos}
-              iconTheme={store.iconTheme}
-              onSelectFile={store.selectFile}
-              onClose={() => setDetailCollapsed(true)}
-              refColors={graphLayout.refColors}
+              branches={store.branches}
+              activeRepoId={store.commitFilters.repoId}
+              currentBranchByRepo={currentBranchByRepo}
+              headHashByRepo={headHashByRepo}
+              onSelect={(commit) => {
+                const same = store.selectedCommit?.hash === commit.hash && store.selectedCommit?.repoId === commit.repoId;
+                if (same) {
+                  if (detailCollapsed) { setDetailCollapsed(false); return; }
+                  store.selectCommit(null);
+                  return;
+                }
+                store.selectCommit(commit);
+                setDetailCollapsed(false);
+              }}
+              onMultiSelectionChange={handleMultiSelectionChange}
+              onLoadMore={handleLoadMore}
+              hasMore={store.hasMore}
+              storeHasMore={store.hasMore}
+              loading={store.loadingCommits}
+              backgroundLoading={store.backgroundLoading}
+              scrollTarget={store.pendingScrollTarget}
+              onScrollTargetHandled={() => store.setPendingScrollTarget(null)}
+              aiEnabled={store.aiEnabled}
               themeVersion={themeVersion}
               activeProfile={store.activeProfile}
+              emptyState={compareEmptyState}
+              compareSideLabels={compareSideLabels}
+              commitLimitReached={store.hasMore ? null : store.commitLimitReached}
+              hideDate={viewLocation === 'sideBar'}
+              columns={columns}
             />
           </div>
-        )}
+          {detailBelowList && showDetail && <ResizeHandle orientation="horizontal" onMouseDown={onDetailBelowResize} />}
+          {detailBelowList && showDetail && <div ref={detailBelowRef} style={detailPaneBelowList}>{commitDetail}</div>}
+        </div>
+
+        {!detailBelowList && showDetail && <ResizeHandle onMouseDown={onDetailResize} />}
+
+        {/* Commit detail (right) — hidden when no commit selected or closed */}
+        {!detailBelowList && showDetail && <div ref={detailRef} style={detailPane}>{commitDetail}</div>}
       </div>
     </div>
   );
@@ -806,6 +815,27 @@ const commitColumn: React.CSSProperties = {
 
 const detailPane: React.CSSProperties = {
   width: '380px',
+  flexShrink: 0,
+  overflow: 'hidden',
+  display: 'flex',
+  flexDirection: 'column',
+  userSelect: 'text',
+};
+
+const commitListPane: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  flex: 1,
+  overflow: 'hidden',
+};
+
+const commitListAboveDetail: React.CSSProperties = {
+  ...commitListPane,
+  // Lower bound for the detail's splitter (see useResize).
+  minHeight: '100px',
+};
+
+const detailPaneBelowList: React.CSSProperties = {
   flexShrink: 0,
   overflow: 'hidden',
   display: 'flex',
