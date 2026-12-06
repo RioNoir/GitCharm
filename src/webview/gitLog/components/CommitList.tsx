@@ -537,7 +537,7 @@ export function CommitList({ layout, selectedHash, repoColors: _repoColors, repo
       scrollToIndexExact(index, 0);
     } else if (rowBottom > el.scrollTop + el.clientHeight) {
       suppressHoverBriefly();
-      scrollToIndexExact(index, el.clientHeight - ROW_HEIGHT);
+      scrollToIndexExact(index, ROW_HEIGHT - el.clientHeight);
     }
   }, [scrollToIndexExact]);
 

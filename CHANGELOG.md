@@ -2,6 +2,11 @@
 
 All notable changes to GitCharm are documented in this file.
 
+## Unreleased
+
+### 🐛 Bug Fixes
+- Moving the selection down with the keyboard past the bottom of the Log Panel keeps the selected commit in view at the bottom edge of the list, instead of scrolling past it and leaving it a page above the top edge
+
 ## v0.10.1
 
 ### ✨ New Features
