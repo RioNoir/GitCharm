@@ -163,6 +163,8 @@ interface Props {
    * panel) where there's room for two columns, unlike the narrow Log Panel sidebar this
    * component is otherwise embedded in. */
   twoColumnLayout?: boolean;
+  /** Set when the detail sits below the commit list instead of beside it, so its border runs along the top. */
+  belowList?: boolean;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -242,7 +244,7 @@ function OpenDetailRow({ repoId, hash, style, children }: { repoId: string; hash
 
 /* ─── Main component ──────────────────────────────────────────────────────── */
 
-export function CommitDetail({ commit, fullMessage, selection, onSelectionModeChange, files, selectedFile, loadingFiles, repoColor, repoColors, repos, iconTheme, onSelectFile, onClose, refColors, activeProfile, hideExtendedDetailButton, twoColumnLayout }: Props) {
+export function CommitDetail({ commit, fullMessage, selection, onSelectionModeChange, files, selectedFile, loadingFiles, repoColor, repoColors, repos, iconTheme, onSelectFile, onClose, refColors, activeProfile, hideExtendedDetailButton, twoColumnLayout, belowList }: Props) {
   // Most of the pane is about one commit; a selection only reuses the file list
   const range = !!selection;
   // Same id/rule as CommitList.tsx's injection — that component isn't always mounted alongside
@@ -622,7 +624,7 @@ export function CommitDetail({ commit, fullMessage, selection, onSelectionModeCh
   return (
     <div
       className={twoColumnLayout ? 'commit-detail-two-column' : undefined}
-      style={twoColumnLayout ? styles.containerTwoColumn : styles.container}
+      style={twoColumnLayout ? styles.containerTwoColumn : belowList ? styles.containerBelowList : styles.container}
       onContextMenu={e => e.preventDefault()}
     >
       {!twoColumnLayout && (
@@ -663,7 +665,7 @@ export function CommitDetail({ commit, fullMessage, selection, onSelectionModeCh
         )}
         {onClose && (
           <button data-top-action-btn="" style={styles.topActionBtn} title={l10n.t('Close commit detail')} onClick={onClose}>
-            <Codicon name="right-panel-hide" style={{ fontSize: '16px' }} />
+            <Codicon name={belowList ? 'layout-panel-off' : 'right-panel-hide'} style={{ fontSize: '16px' }} />
           </button>
         )}
       </div>
@@ -1181,6 +1183,15 @@ const styles = {
     flexDirection: 'column' as const,
     height: '100%',
     borderLeft: '1px solid var(--vscode-panel-border)',
+    background: 'var(--vscode-sideBar-background)',
+  },
+  containerBelowList: {
+    position: 'relative' as const,
+    display: 'flex',
+    flexDirection: 'column' as const,
+    height: '100%',
+    boxSizing: 'border-box' as const,
+    borderTop: '1px solid var(--vscode-panel-border)',
     background: 'var(--vscode-sideBar-background)',
   },
   // Full-page variant (the "Open Full Detail" panel): commit header/metadata on the left,

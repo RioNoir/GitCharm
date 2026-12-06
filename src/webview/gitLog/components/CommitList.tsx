@@ -399,6 +399,8 @@ export function CommitList({ layout, selectedHash, repoColors: _repoColors, repo
   const anchorRef = useRef<ScrollAnchor | null>(null);
   const commitsRef = useRef(commits);
   commitsRef.current = commits;
+  // Set below, once scrollRowIntoView exists
+  const onListShrinkRef = useRef((_previousHeight: number) => {});
 
   const captureAnchor = useCallback((scrollTop: number) => {
     const list = commitsRef.current;
@@ -418,8 +420,13 @@ export function CommitList({ layout, selectedHash, repoColors: _repoColors, repo
     (parentRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
     if (!el) return;
     setContainerWidth(el.clientWidth);
+    let height = el.clientHeight;
     const ro = new ResizeObserver(entries => {
       setContainerWidth(entries[0]?.contentRect.width ?? el.clientWidth);
+      const previousHeight = height;
+      height = el.clientHeight;
+      // 0 while the view is hidden, as when its section is collapsed
+      if (height > 0 && height < previousHeight) onListShrinkRef.current(previousHeight);
     });
     ro.observe(el);
     containerRoRef.current = ro;
@@ -537,9 +544,20 @@ export function CommitList({ layout, selectedHash, repoColors: _repoColors, repo
       scrollToIndexExact(index, 0);
     } else if (rowBottom > el.scrollTop + el.clientHeight) {
       suppressHoverBriefly();
-      scrollToIndexExact(index, el.clientHeight - ROW_HEIGHT);
+      scrollToIndexExact(index, ROW_HEIGHT - el.clientHeight);
     }
   }, [scrollToIndexExact]);
+
+  // When the list gets shorter, as when the commit detail opens below it, the selected commit
+  // stays in view if any of it was visible before.
+  onListShrinkRef.current = (previousHeight: number) => {
+    const el = parentRef.current;
+    const index = selectedHash ? commits.findIndex(c => commitKey(c) === selectedHash) : -1;
+    if (!el || index < 0) return;
+    const rowTop = index * ROW_HEIGHT;
+    const wasVisible = rowTop + ROW_HEIGHT > el.scrollTop && rowTop < el.scrollTop + previousHeight;
+    if (wasVisible) scrollRowIntoView(index);
+  };
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (commits.length === 0) return;
