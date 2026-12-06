@@ -6,6 +6,7 @@ All notable changes to GitCharm are documented in this file.
 
 ### 🐛 Bug Fixes
 - Moving the selection down with the keyboard past the bottom of the Log Panel keeps the selected commit in view at the bottom edge of the list, instead of scrolling past it and leaving it a page above the top edge
+- The Log Panel in a side bar keeps its compact layout when its section is wider than tall, as below the Commit Panel, instead of switching to the bottom panel's layout with the filters bar and the branch sidebar. A bottom panel narrower than 600px now gets the compact layout too
 
 ## v0.10.1
 

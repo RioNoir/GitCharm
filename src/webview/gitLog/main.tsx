@@ -39,12 +39,14 @@ const initialLayout: LogLayoutByLocation = (window as Window & { __INITIAL_CONFI
     sideBar: { filtersHidden: true, sidebarHidden: true },
   };
 
-// VS Code doesn't tell a view which container it is in: a Log taller than it is wide is
-// in the left or right side bar. The undocked panel is an editor tab, so always 'panel'.
+// VS Code doesn't tell a view which container it is in. A side bar's Log is taller than wide,
+// or at least narrow when below the Commit Panel; a bottom panel is rarely narrower than this.
+// The undocked panel is an editor tab, so always 'panel'.
+const PANEL_MIN_WIDTH = 600;
 function detectViewLocation(): LogViewLocation {
   if (isEmbedded()) return 'panel';
   const { innerWidth, innerHeight } = window;
-  return innerWidth > 0 && innerHeight > innerWidth ? 'sideBar' : 'panel';
+  return innerWidth > 0 && (innerHeight > innerWidth || innerWidth < PANEL_MIN_WIDTH) ? 'sideBar' : 'panel';
 }
 
 
