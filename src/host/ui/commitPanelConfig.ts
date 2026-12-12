@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { CommitPanelConfig, CommitPanelTabId } from '../types/messages';
+import { gitmojiMode } from '../utils/gitmojiSetting';
 
 /** Tab names as the settings spell them (tabOrder, defaultTab), and the panel's own ids. */
 const SETTING_TO_TAB: Record<string, CommitPanelTabId> = {
@@ -63,5 +64,6 @@ export function getCommitPanelConfig(lastTab: CommitPanelTabId | undefined): Com
     },
     subjectMaxLength: Math.max(0, cfg.get<number>('subjectMaxLength', 0)),
     keepCommitMessage: cfg.get<boolean>('keepCommitMessage', false) === true,
+    gitmoji: gitmojiMode(),
   };
 }

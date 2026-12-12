@@ -287,6 +287,12 @@ Each AI feature's instructions can be replaced. Empty uses the built-in default;
 | `list_pull_requests`, `get_pull_request`, `list_issues`, `get_issue` | read | Through the forge account connected in GitCharm. |
 | `create_pull_request`, `comment_on_pull_request`, `merge_pull_request` | risky | Merging can delete the branch afterwards. |
 
+### Gitmoji
+
+| Setting | Default | Description |
+|:--|:--|:--|
+| `gitcharm.gitmoji` | `off` | Show a Gitmoji button next to the commit message, which inserts an emoji from the [gitmoji](https://gitmoji.dev) guide at the cursor: `emoji` inserts the character (🐛), `code` its code (`:bug:`). Typing `:` at the start of the message or of a word lists them too, narrowed as you type. With `emoji`, commit messages also show gitmoji codes as their emoji (`:bug:` as 🐛) in the Log Panel, the Commit Panel, pull requests, file history and blame; the commits themselves are unchanged. A change applies to open views after reloading the window. |
+
 ### Experimental
 
 | Setting | Default | Description |

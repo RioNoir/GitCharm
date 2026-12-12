@@ -6,6 +6,7 @@ import { renderMarkdown } from './renderMarkdown';
 import * as l10n from '@vscode/l10n';
 import { dateLocale, plural } from './l10n';
 import { ForgeAvatarImg } from './ForgeAvatarImg';
+import { showMessage } from './gitmojiDisplay';
 
 export interface CommitRowData {
   hash: string;
@@ -40,7 +41,7 @@ interface Props {
 export function CommitRow({ commit, expanded, isLast, onToggle, renderFiles }: Props) {
   const [hovered, setHovered] = useState(false);
   const [messageExpanded, setMessageExpanded] = useState(false);
-  const extendedMessage = commit.message.split('\n').slice(1).join('\n').trim();
+  const extendedMessage = showMessage(commit.message.split('\n').slice(1).join('\n').trim());
   const hasExtendedMessage = extendedMessage.length > 0;
   const extendedMessageHtml = useMemo(() => renderMarkdown(extendedMessage), [extendedMessage]);
   const hasStats = commit.filesChanged != null || commit.additions != null || commit.deletions != null;
@@ -57,7 +58,7 @@ export function CommitRow({ commit, expanded, isLast, onToggle, renderFiles }: P
         <ForgeAvatarImg url={commit.authorAvatarUrl} alt={commit.authorName} style={css.avatarImg} fallback={<AuthorAvatar authorName={commit.authorName} authorEmail={commit.authorEmail ?? ''} size={24} />} />
         <div style={css.commitMain}>
           <span style={css.commitMessage}>
-            {commit.message.split('\n')[0]}
+            {showMessage(commit.message.split('\n')[0])}
             {hasExtendedMessage && (
               <button
                 className="icon-btn"

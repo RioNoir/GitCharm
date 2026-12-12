@@ -1985,5 +1985,14 @@
   "Blame in the status bar": "狀態列中的追溯",
   "GitCharm Blame": "GitCharm 追溯",
   "Commit message in the status bar": "狀態列中的提交訊息",
-  "Only the staged changes will be committed. Click to commit the whole file.": "只會提交已暫存的變更。點擊以提交整個檔案。"
+  "Only the staged changes will be committed. Click to commit the whole file.": "只會提交已暫存的變更。點擊以提交整個檔案。",
+  "Off": "關閉",
+  "Emoji (🐛)": "表情 (🐛)",
+  "Code (:bug:)": "代碼 (:bug:)",
+  "Insert a gitmoji": "插入 gitmoji",
+  "Committed 1 file": "已提交 1 個檔案",
+  "Codes such as :bug: are shown as their emoji; the commits keep them as written.": "像 :bug: 這樣的代碼顯示為表情；提交中保留原樣。",
+  "Codes are inserted and shown as written, such as :bug:.": "代碼按原樣插入和顯示，例如 :bug:。",
+  "No Gitmoji button or : completion; commit messages are shown as written.": "沒有 Gitmoji 按鈕和 : 補全；提交訊息按原樣顯示。",
+  "Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.": "提交訊息中的 gitmoji.dev 表情：用按鈕和 : 補全插入，並將其代碼顯示為表情。"
 }

@@ -312,7 +312,7 @@ function App() {
   const [expandedIssueRepoIds, setExpandedIssueRepoIds] = useState<Set<string>>(new Set());
   const issuePendingRef = useRef<Set<string>>(new Set());
   /** Text the host asked to insert into the commit message (an issue reference); `id` makes repeats distinct. */
-  const [commitInsert, setCommitInsert] = useState<{ id: number; text: string } | null>(null);
+  const [commitInsert, setCommitInsert] = useState<{ id: number; text: string; asGitmoji?: boolean } | null>(null);
 
   // ── Submodule detached HEAD warnings ─────────────────────────────────────
   // repoId → headCommit — shown as dismissable banner above the file tree
@@ -781,6 +781,10 @@ function App() {
 
         case 'COMMIT_INSERT_TEXT':
           setCommitInsert({ id: Date.now(), text: msg.text });
+          break;
+
+        case 'COMMIT_GITMOJI_PICKED':
+          setCommitInsert({ id: Date.now(), text: msg.gitmoji, asGitmoji: true });
           break;
 
         case 'COMMIT_PANEL_CONFIG':
@@ -2027,6 +2031,8 @@ function App() {
             subjectMaxLength={panelConfig?.subjectMaxLength ?? 0}
             insertRequest={commitInsert}
             onInsertHandled={() => setCommitInsert(null)}
+            onPickGitmoji={panelConfig && panelConfig.gitmoji !== 'off' ? () => getVsCodeApi().postMessage({ type: 'COMMIT_PICK_GITMOJI' } satisfies CommitToHostMsg) : undefined}
+            gitmojiMode={panelConfig && panelConfig.gitmoji !== 'off' ? panelConfig.gitmoji : undefined}
             vscodeSelectedRepos={store.changesViewMode === 'vscode' ? vscodeSelectedRepos : undefined}
             getSelectedFilesForRepo={store.getSelectedFilesForRepo}
             onDeselectRepo={repoId => {

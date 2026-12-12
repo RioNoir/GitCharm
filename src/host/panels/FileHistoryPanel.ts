@@ -8,6 +8,7 @@ import { logWarn } from '../utils/Logger';
 import { plural } from '../utils/plural';
 import { getSystemLocale } from '../utils/systemLocale';
 import { panelIcon } from '../utils/panelIcon';
+import { displayCommitMessage } from '../utils/gitmojiSetting';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
@@ -76,7 +77,8 @@ export async function openFileHistoryPanel(
     repoName: meta.name,
     repoId: meta.id,
     rootPath: meta.rootPath,
-    commits,
+    // Only shown there, never written back
+    commits: commits.map(c => ({ ...c, message: displayCommitMessage(c.message) })),
   });
 
   panel.webview.onDidReceiveMessage(async (msg: {

@@ -1,7 +1,7 @@
 import * as l10n from '@vscode/l10n';
 
 /** Previews drawn beside a category's settings, reacting to their current values (see previews.tsx). */
-export type PreviewId = 'changesView' | 'gitLog' | 'appearance' | 'discovery' | 'branches' | 'sync' | 'notifications' | 'editor';
+export type PreviewId = 'changesView' | 'gitLog' | 'appearance' | 'discovery' | 'branches' | 'sync' | 'notifications' | 'editor' | 'gitmoji';
 
 export interface CategoryDef {
   id: string;
@@ -139,6 +139,12 @@ export function getCategories(): CategoryDef[] {
       keys: ['mcp.enabled', 'mcp.confirmation'],
     },
     {
+      id: 'gitmoji', group: integrations, icon: 'smiley', preview: 'gitmoji',
+      label: 'Gitmoji',
+      description: l10n.t('Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.'),
+      keys: ['gitmoji'],
+    },
+    {
       id: 'discovery', group: advanced, icon: 'search', preview: 'discovery',
       label: l10n.t('Repository Discovery'),
       description: l10n.t('Which repositories and submodules GitCharm finds in the workspace.'),
@@ -183,6 +189,7 @@ export function settingLabel(key: string): string {
     case 'commitSignoff': return l10n.t('Sign off commits');
     case 'commitPanel.subjectMaxLength': return l10n.t('Commit title length');
     case 'commitPanel.keepCommitMessage': return l10n.t('Keep commit message');
+    case 'gitmoji': return 'Gitmoji';
     case 'protectedBranches': return l10n.t('Protected branches');
     case 'confirm.discardChanges': return l10n.t('Confirm discarding changes');
     case 'confirm.dropStashesAndShelves': return l10n.t('Confirm dropping stashes and shelves');
@@ -303,6 +310,9 @@ export function enumLabel(key: string, value: string): string {
     case 'issues.defaultFilter=mentioningMe': return l10n.t('Mentioning me');
     case 'commitPanel.tabLabels=always': return l10n.t('All tabs');
     case 'commitPanel.tabLabels=never': return l10n.t('Icons only');
+    case 'gitmoji=off': return l10n.t('Off');
+    case 'gitmoji=emoji': return l10n.t('Emoji (🐛)');
+    case 'gitmoji=code': return l10n.t('Code (:bug:)');
     case 'gitLogDefaultLocation=panel': return l10n.t('Bottom panel');
     case 'gitLogDefaultLocation=editorTab': return l10n.t('Editor tab');
     case 'gitLogDefaultLocation=newWindow': return l10n.t('New window');

@@ -21,6 +21,7 @@ import * as l10n from '@vscode/l10n';
 import { plural } from '../../shared/l10n';
 import { isImeComposing } from '../../shared/ime';
 import { CompareVennIcon } from './CompareVennIcon';
+import { showMessage } from '../../shared/gitmojiDisplay';
 
 
 interface Props {
@@ -916,7 +917,7 @@ export function CommitList({ layout, selectedHash, repoColors: _repoColors, repo
                     <span style={styles.refBadgeLabel}>{commit.stashRef}</span>
                   </RefBadge>
                 )}
-                <span style={{ ...styles.message, ...(isCurrentHead ? { fontWeight: 700 } : {}), ...(commit.parents.length >= 2 ? { opacity: 0.5 } : {}), ...(commit.isWorkingTree ? { fontStyle: 'italic', opacity: 0.5 } : {}) }}>{commit.message.split('\n')[0]}</span>
+                <span style={{ ...styles.message, ...(isCurrentHead ? { fontWeight: 700 } : {}), ...(commit.parents.length >= 2 ? { opacity: 0.5 } : {}), ...(commit.isWorkingTree ? { fontStyle: 'italic', opacity: 0.5 } : {}) }}>{showMessage(commit.message.split('\n')[0])}</span>
               </div>
 
               {hoveredIndex === vrow.index && commit.isWorkingTree && (

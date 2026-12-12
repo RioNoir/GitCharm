@@ -18,6 +18,7 @@ import { handleTreeNavKeyDown } from '../../shared/keyboardNav';
 import type { ChangedFile } from '../../../host/types/messages';
 import * as l10n from '@vscode/l10n';
 import { plural } from '../../shared/l10n';
+import { showMessage } from '../../shared/gitmojiDisplay';
 
 function generateId() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -698,7 +699,7 @@ export function CommitDetail({ commit, fullMessage, selection, onSelectionModeCh
                     <OpenDetailRow key={`${c.repoId}:${c.hash}`} repoId={c.repoId} hash={c.hash} style={styles.selectionRow}>
                       {multiRepoSelection && <span style={styles.selectionRepoDot(repoColors?.[c.repoId])} />}
                       <span style={styles.hash}>{c.isStash ? (c.stashRef ?? c.shortHash) : c.shortHash}</span>
-                      <span style={styles.selectionMessage}>{c.message}</span>
+                      <span style={styles.selectionMessage}>{showMessage(c.message)}</span>
                     </OpenDetailRow>
                   ))}
                 </div>
@@ -726,7 +727,7 @@ export function CommitDetail({ commit, fullMessage, selection, onSelectionModeCh
           <div style={styles.hashRow}>
             <span style={styles.hash}>{commit.shortHash}</span>
             <span style={styles.message}>
-              {commit.message}
+              {showMessage(commit.message)}
             </span>
           </div>
         )}
@@ -970,7 +971,7 @@ export function CommitDetail({ commit, fullMessage, selection, onSelectionModeCh
         {twoColumnLayout && (
           <div>
             <div style={styles.detailsLabel}>{l10n.t('Commit message')}</div>
-            <pre style={styles.commitMessageBlock}>{fullMessage || commit.message}</pre>
+            <pre style={styles.commitMessageBlock}>{showMessage(fullMessage || commit.message)}</pre>
           </div>
         )}
 
@@ -995,7 +996,7 @@ export function CommitDetail({ commit, fullMessage, selection, onSelectionModeCh
                 {mergeCommits.map(c => (
                   <OpenDetailRow key={c.hash} repoId={commit.repoId} hash={c.hash} style={styles.mergeCommitRowMinimal}>
                     <span style={styles.mergeHash}>{c.shortHash}</span>
-                    <span style={styles.mergeMessage}>{c.message}</span>
+                    <span style={styles.mergeMessage}>{showMessage(c.message)}</span>
                   </OpenDetailRow>
                 ))}
               </div>

@@ -5,6 +5,7 @@ import { SkeletonList } from '../../shared/Skeleton';
 import { avatarColor, initials, initialsFontSize } from '../../shared/avatars';
 import * as l10n from '@vscode/l10n';
 import { dateLocale } from '../../shared/l10n';
+import { showMessage } from '../../shared/gitmojiDisplay';
 
 interface Props {
   commits: CommitNode[];
@@ -21,7 +22,7 @@ export function LocalCommitsList({ commits, loading }: Props) {
         <div key={c.hash} style={css.commitRow(i === commits.length - 1)}>
           <span style={{ ...css.avatarFallback, background: avatarColor(c.authorName) }}>{initials(c.authorName)}</span>
           <div style={css.commitMain}>
-            <span style={css.commitMessage}>{c.message.split('\n')[0]}</span>
+            <span style={css.commitMessage}>{showMessage(c.message.split('\n')[0])}</span>
             <span style={css.commitMeta}>
               <strong style={css.commitAuthor}>{c.authorName}</strong>
               <span title={new Date(c.authorDate).toLocaleString(dateLocale)}>{new Date(c.authorDate).toLocaleDateString(dateLocale)}</span>

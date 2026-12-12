@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { avatarsEnabled } from './avatarResolver';
 import { getSystemLocale } from './systemLocale';
+import { gitmojiMode } from './gitmojiSetting';
 
 export function generateNonce(): string {
   return crypto.randomBytes(16).toString('base64');
@@ -294,6 +295,7 @@ export function getWebviewHtml(
   <script nonce="${nonce}">if (/Cursor/.test(navigator.userAgent)) document.body.classList.add('cursor-host');
 window.__GITCHARM_AVATARS__ = ${avatarsEnabled()};
 window.__GITCHARM_DATE_FORMAT__ = ${JSON.stringify(vscode.workspace.getConfiguration('gitcharm').get<string>('dateFormat', 'auto'))};
+window.__GITCHARM_GITMOJI__ = ${JSON.stringify(gitmojiMode())};
 window.__L10N__ = ${l10nJson};${initialConfig ? `\nwindow.__INITIAL_CONFIG__ = ${JSON.stringify(initialConfig)};` : ''}</script>
   <script nonce="${nonce}" type="module" src="${jsUri}"></script>
 </body>

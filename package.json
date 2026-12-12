@@ -1561,6 +1561,14 @@
             "default": false,
             "description": "%config.commitPanel.keepCommitMessage.description%"
           },
+          "gitcharm.gitmoji": {
+            "order": 59,
+            "type": "string",
+            "enum": ["off", "emoji", "code"],
+            "enumDescriptions": ["%config.gitmoji.off%", "%config.gitmoji.emoji%", "%config.gitmoji.code%"],
+            "default": "off",
+            "description": "%config.gitmoji.description%"
+          },
           "gitcharm.dateFormat": {
             "order": 60,
             "type": "string",
@@ -2268,6 +2276,7 @@
     "@tiptap/suggestion": "^3.35.0",
     "@vscode/l10n": "^0.0.18",
     "dompurify": "^3.4.18",
+    "gitmojis": "^3.15.0",
     "marked": "^18.2.1",
     "prismjs": "^1.30.0",
     "simple-git": "^4.0.2",

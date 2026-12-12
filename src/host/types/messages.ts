@@ -18,6 +18,7 @@ import type {
   PullRequestStateFilter, PullRequestSummary, PullRequestUser, ReviewEvent, SubmitReviewInput, TimelineCommitReference, TimelineReference,
 } from '../pullRequests/types';
 import type { AgentId, AgentStatus } from '../mcp/installers';
+import type { GitmojiMode } from '../utils/gitmojiText';
 
 /** The Commit Panel's commit actions — gitcharm.defaultCommitAction picks the main button's. */
 export type CommitAction = 'commit' | 'commitAndPush' | 'commitPushAndOpenPullRequest';
@@ -158,6 +159,8 @@ export interface CommitPanelConfig {
   subjectMaxLength: number;
   /** Leave the commit message in the box after a commit, to reuse it (#109). */
   keepCommitMessage: boolean;
+  /** The Gitmoji button next to the commit message, and whether it inserts the emoji or its `:code:` (#158). */
+  gitmoji: GitmojiMode;
 }
 
 export type HostToCommitMsg =
@@ -204,6 +207,8 @@ export type HostToCommitMsg =
   | { type: 'ISSUE_INVALIDATED' }
   /** Text to insert into the commit message at the cursor — e.g. an issue reference picked from the commit form. */
   | { type: 'COMMIT_INSERT_TEXT'; text: string }
+  /** The gitmoji picked from COMMIT_PICK_GITMOJI's list, to insert at the cursor in the commit message. */
+  | { type: 'COMMIT_GITMOJI_PICKED'; gitmoji: string }
   | ({ type: 'COMMIT_VIEW_SORT_SETTINGS_UPDATE' } & ViewAndSortSettings)
   | { type: 'COMMIT_SWITCH_TAB'; tab: CommitPanelTabId }
   | { type: 'COMMIT_DESELECT_FILE'; filePath: string };
@@ -276,6 +281,7 @@ export type CommitToHostMsg =
   | { type: 'PUSH_EXPLAIN_COMMIT'; repoId: string; hash: string }
   | { type: 'PUSH_VIEW_COMBINED_DIFF'; repoId: string; hashes: string[] }
   | { type: 'COMMIT_OPEN_ALL_CHANGES'; repoId: string; section?: 'staged' | 'unstaged' }
+  | { type: 'COMMIT_PICK_GITMOJI' }
   | { type: 'COMMIT_OPEN_LOG'; hash: string; repoId: string }
   | { type: 'COMMIT_UNDO_COMMIT'; requestId: string; repoId: string }
   | { type: 'CHANGELISTS_CREATE'; name: string }
