@@ -1994,5 +1994,9 @@
   "Codes such as :bug: are shown as their emoji; the commits keep them as written.": "像 :bug: 这样的代码显示为表情；提交中保留原样。",
   "Codes are inserted and shown as written, such as :bug:.": "代码按原样插入和显示，例如 :bug:。",
   "No Gitmoji button or : completion; commit messages are shown as written.": "没有 Gitmoji 按钮和 : 补全；提交消息按原样显示。",
-  "Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.": "提交消息中的 gitmoji.dev 表情：用按钮和 : 补全插入，并将其代码显示为表情。"
+  "Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.": "提交消息中的 gitmoji.dev 表情：用按钮和 : 补全插入，并将其代码显示为表情。",
+  "Merge conflicts": "合并冲突",
+  "{0}: 1 file has conflicts.": "{0}: 1 个文件有冲突。",
+  "{0}: {1} files have conflicts.": "{0}: {1} 个文件有冲突。",
+  "Choose a file to resolve": "选择要解决的文件"
 }
