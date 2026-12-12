@@ -1984,5 +1984,6 @@
   "Deleted {0} branches.": "{0} branch eliminati.",
   "Blame in the status bar": "Blame nella barra di stato",
   "GitCharm Blame": "Blame di GitCharm",
-  "Commit message in the status bar": "Messaggio del commit nella barra di stato"
+  "Commit message in the status bar": "Messaggio del commit nella barra di stato",
+  "Only the staged changes will be committed. Click to commit the whole file.": "Verranno committate solo le modifiche in stage. Clicca per committare l'intero file."
 }

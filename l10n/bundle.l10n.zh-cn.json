@@ -1984,5 +1984,6 @@
   "Deleted {0} branches.": "已删除 {0} 个分支。",
   "Blame in the status bar": "状态栏中的追溯",
   "GitCharm Blame": "GitCharm 追溯",
-  "Commit message in the status bar": "状态栏中的提交消息"
+  "Commit message in the status bar": "状态栏中的提交消息",
+  "Only the staged changes will be committed. Click to commit the whole file.": "只会提交已暂存的更改。点击以提交整个文件。"
 }

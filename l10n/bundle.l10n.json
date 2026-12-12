@@ -1151,6 +1151,7 @@
   "Issues come from the Git forge hosting the remote (GitHub, GitLab, Bitbucket, Gitea or Azure DevOps). Once the repository has a remote, they show up here.": "Issues come from the Git forge hosting the remote (GitHub, GitLab, Bitbucket, Gitea or Azure DevOps). Once the repository has a remote, they show up here.",
   "Issues come from the Git forge hosting each remote (GitHub, GitLab, Bitbucket, Gitea or Azure DevOps). Repositories with a remote show up here.": "Issues come from the Git forge hosting each remote (GitHub, GitLab, Bitbucket, Gitea or Azure DevOps). Repositories with a remote show up here.",
   "Rollback all files in folder": "Rollback all files in folder",
+  "Only the staged changes will be committed. Click to commit the whole file.": "Only the staged changes will be committed. Click to commit the whole file.",
   "Commits ahead": "Commits ahead",
   "Commits behind": "Commits behind",
   "Pull from remote": "Pull from remote",
