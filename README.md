@@ -30,7 +30,7 @@ GitCharm brings a JetBrains-style Git experience to VS Code: a focused Commit Pa
 
 ### 📝 Commit Panel
 
-- Tree or flat list of changes with inline diff preview; commit only the files you select, even across several repositories at once.
+- Tree or flat list of changes with inline diff preview; commit only the files you select, even across several repositories at once. A file with only some of its changes staged shows as partially selected, and only its staged changes are committed.
 - Per-file actions: open, rollback, delete, add to `.gitignore`, compare with a branch, tag or commit.
 - **Commit**, **Commit & Push**, **Amend** — and when there's nothing left to commit, the button becomes **Publish Branch** or **Sync Changes**. If your branch and the remote have diverged, it asks whether to pull, rebase or force push (`--force-with-lease`).
 - Three view modes, chosen on first install:
@@ -42,6 +42,7 @@ GitCharm brings a JetBrains-style Git experience to VS Code: a focused Commit Pa
   | **VS Code** | Native-style Staged Changes / Changes with inline stage/unstage |
 
 - **AI commit messages** written only from the files you're committing, streamed as they're generated.
+- **Gitmoji** (optional): a button and `:` completion insert emojis from the [gitmoji](https://gitmoji.dev) guide, as the emoji or its `:code:`, and commit messages can show the codes as emoji across GitCharm.
 - Tabs for **Sync** (commits to push and pull, with badges), **Shelf**, **Stash**, **Worktrees**, **Pull Requests** and **Issues** — each one can be hidden or reordered.
 
 <img src="media/screenshots/view_mode.png" alt="GitCharm view modes">
@@ -115,10 +116,10 @@ The server listens on this machine only (`127.0.0.1`, a random port and token), 
 
 - **Shelve & Stash**: patch-based shelves with partial unshelve, native stashes shown right in the Log graph.
 - **Worktrees**: create, open, lock, remove and prune them from their own tab.
-- **Git Menu** in the status bar: fetch, pull, push and sync every repository at once, plus branches, tags and remotes per repository.
+- **Git Menu** in the status bar: fetch, pull, push and sync every repository at once, plus branches, tags and remotes per repository. Like JetBrains IDEs, pulling stashes your uncommitted changes and puts them back afterwards.
 - **Git Profiles**: switch the identity (`user.name` / `user.email`) you commit with, per workspace.
 - **Git Annotations**: inline blame columns and end-of-line ghost text, linked to the Log.
-- **Conflict resolution** in VS Code's 3-way merge editor, or with AI from a CodeLens on each conflict.
+- **Conflict resolution** in VS Code's 3-way merge editor, or with AI from a CodeLens on each conflict. A notification tells you as soon as a merge, rebase or pull leaves conflicts.
 - **Protected branches**: committing or pushing to them asks first, force pushing is refused.
 - **Orphaned branches**: get notified when a local branch has lost its remote one.
 
@@ -195,6 +196,7 @@ All settings are easiest to change from **GitCharm: Settings**. A selection of t
 | `gitcharm.defaultCommitAction` | `commit` | Main action of the commit button: `commit`, `commitAndPush` or `commitPushAndOpenPullRequest`. |
 | `gitcharm.defaultSaveAction` | `stash` | Main action of the Save button: `stash` or `shelve`. |
 | `gitcharm.pullMode` | `ask` | How GitCharm pulls: `ask`, `merge`, `rebase` or `ffOnly`. |
+| `gitcharm.pullAutoStash` | `true` | Stash uncommitted changes before a pull and restore them after it. |
 | `gitcharm.fetchOnStartup` | `true` | Fetch all remotes when GitCharm starts. |
 | `gitcharm.autoFetchInterval` | `0` | Fetch every this many minutes while VS Code is focused (`0`: off). |
 | `gitcharm.protectedBranches` | `[]` | Branches to guard, e.g. `main` or `release/*`. |
@@ -211,6 +213,7 @@ All settings are easiest to change from **GitCharm: Settings**. A selection of t
 | `gitcharm.issues.commitReferenceTemplate` | `#{number}` | Text inserted when referencing an issue, e.g. `Fixes #{number}`. |
 | `gitcharm.pullRequests.defaultMergeStrategy` | `merge` | Pre-selected merge strategy: `merge`, `squash`, `rebase` or `fastForward`. |
 | `gitcharm.pullRequests.deleteBranchAfterMerge` | `ask` | After merging a pull request: `ask`, `localAndRemote`, `remote`, `local` or `never`. |
+| `gitcharm.gitmoji` | `off` | Gitmoji button and `:` completion in the commit message, inserting the `emoji` or its `code`; with `emoji`, codes in commit messages show as emoji. |
 | `gitcharm.mcp.enabled` | `false` | Run GitCharm's MCP server for coding agents. |
 | `gitcharm.ai.enabled` | `true` | Enable the AI features. |
 | `gitcharm.ai.provider` | `vscode-lm` | Default AI provider. |

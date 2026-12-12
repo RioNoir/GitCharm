@@ -46,6 +46,8 @@ export function createGit(baseDir?: string, options: Partial<SimpleGitOptions> =
     // A submodule whose checked-out commit moved is still reported; its uncommitted changes
     // show in its own entry, as GitCharm lists every submodule as a repository.
     config: ['core.quotePath=false', 'diff.ignoreSubmodules=dirty', ...(options.config ?? [])],
+    // Keys outside simple-git's known-safe list warn (and will be refused by its next major) unless named here.
+    allowConfig: ['diff.ignoreSubmodules', ...(options.allowConfig ?? [])],
     unsafe: { ...INHERITED_ENV_ALLOWANCES, ...options.unsafe },
     allowEnvironment: [...GUARDED_ENV_KEYS, ...(options.allowEnvironment ?? [])],
   });
