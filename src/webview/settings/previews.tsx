@@ -593,6 +593,13 @@ function NotificationsPreview({ get }: PreviewProps) {
   if (get<boolean>('notifyOnIncomingCommits')) toasts.push(<Toast key="in" icon="cloud-download" text={l10n.t('3 incoming commits on main')} actions={['Pull']} />);
   if (get<boolean>('notifyOnUnpushedCommits')) toasts.push(<Toast key="out" icon="cloud-upload" text={l10n.t('2 commits ready to push on feature/search')} actions={['Push']} />);
   if (get<boolean>('notifyOnOrphanBranches')) toasts.push(<Toast key="orphan" icon="git-branch" text={l10n.t('1 local branch lost its remote')} actions={[l10n.t('Review')]} />);
+  if (get<boolean>('notifyOnConflicts')) {
+    // As in conflictAiCommands.ts: AI is offered only when it's on and allowed to; the notification shows either way.
+    const offerAi = get<boolean>('ai.enabled') && get<boolean>('ai.offerConflictResolution');
+    toasts.push(<Toast key="conflicts" icon="warning"
+      text={offerAi ? l10n.t('{0}: {1} files have conflicts. Resolve them with AI?', 'web-app', 2) : l10n.t('{0}: {1} files have conflicts.', 'web-app', 2)}
+      actions={offerAi ? [l10n.t('Resolve with AI'), l10n.t('Resolve Conflicts')] : [l10n.t('Resolve Conflicts'), l10n.t('Open Commit Panel')]} />);
+  }
   // As in WorkspaceGitManager: the prompt is never shown with the Simplified changes view.
   const promptUntracked = get<boolean>('promptAddUntrackedToGit');
   const simplified = get<string>('changesViewMode') === 'simplified';

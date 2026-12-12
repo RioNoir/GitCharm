@@ -74,7 +74,7 @@ export function getCategories(): CategoryDef[] {
       id: 'notifications', group: workflow, icon: 'bell', preview: 'notifications',
       label: l10n.t('Notifications'),
       description: l10n.t('What GitCharm tells you about with a notification.'),
-      keys: ['notifyOnIncomingCommits', 'notifyOnUnpushedCommits', 'notifyOnOrphanBranches', 'promptAddUntrackedToGit'],
+      keys: ['notifyOnIncomingCommits', 'notifyOnUnpushedCommits', 'notifyOnOrphanBranches', 'notifyOnConflicts', 'promptAddUntrackedToGit'],
     },
     {
       id: 'commitPanel', group: views, icon: 'gitcharm-commit', preview: 'changesView',
@@ -175,6 +175,7 @@ export function settingLabel(key: string): string {
     case 'notifyOnIncomingCommits': return l10n.t('Incoming commits');
     case 'notifyOnUnpushedCommits': return l10n.t('Unpushed commits');
     case 'notifyOnOrphanBranches': return l10n.t('Orphan branches');
+    case 'notifyOnConflicts': return l10n.t('Merge conflicts');
     case 'gitLogDefaultLocation': return l10n.t('Default location');
     case 'gitLogDefaultLayout': return l10n.t('Default layout');
     case 'graphMaxCommits': return l10n.t('Maximum commits');

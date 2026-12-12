@@ -130,6 +130,7 @@ Every setting can also be changed from **GitCharm: Settings**, which groups them
 | `gitcharm.notifyOnIncomingCommits` | `true` | Notify on startup when there are incoming commits to pull. |
 | `gitcharm.notifyOnUnpushedCommits` | `true` | Notify on startup when there are unpushed commits. |
 | `gitcharm.notifyOnOrphanBranches` | `true` | Notify after a fetch when local branches have lost their remote branch. |
+| `gitcharm.notifyOnConflicts` | `true` | Notify when a merge, rebase, pull or other operation leaves conflicts, offering to resolve them in the merge editor (and with AI, see `gitcharm.ai.offerConflictResolution`). Independent of AI being enabled. |
 | `gitcharm.openCommitPanelOnConflictResolved` | `true` | Open the GitCharm sidebar when a merge conflict is resolved. |
 | `gitcharm.suppressDivergedBranchWarning` | `false` | Suppress the "Branches have diverged" warning in the Git Menu and status bar. |
 
@@ -234,7 +235,7 @@ API keys are not settings: they are kept in VS Code's secret storage and set fro
 | `gitcharm.ai.operationModels` | `{}` | A provider and model for each AI operation (`commitMessage`, `pullRequest`, `issues`, `explain`, `resolveConflicts`), in place of the default ones, e.g. `{ "resolveConflicts": { "provider": "claude-api", "model": "claude-opus-4-7" } }`. |
 | `gitcharm.ai.language` | `""` | Language for AI-generated text (e.g. `en`, `it`). Empty uses VS Code's display language. |
 | `gitcharm.ai.maxDiffChars` | `8000` | Maximum characters of diff sent to the AI model. Larger values give more context but use more tokens. |
-| `gitcharm.ai.offerConflictResolution` | `true` | When a merge, rebase, pull or other operation leaves conflicts, offer to resolve them with AI. |
+| `gitcharm.ai.offerConflictResolution` | `true` | In the conflict notification (`gitcharm.notifyOnConflicts`), also offer to resolve the conflicts with AI. |
 | `gitcharm.ai.modelId` | `""` | VS Code language model ID (e.g. `copilot:gpt-4o`). Empty auto-selects. |
 | `gitcharm.ai.claudeModel` | `""` | Claude model, for `claude-api` and `claude-cli`. Empty uses the default. |
 | `gitcharm.ai.claudePath` | `claude` | Path to the Claude CLI. |

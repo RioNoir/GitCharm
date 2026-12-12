@@ -164,9 +164,11 @@ class ConflictCodeLensProvider implements vscode.CodeLensProvider {
 }
 
 /**
- * Offers to resolve the conflicts as soon as a git operation (merge, rebase, pull, cherry-pick, stash pop…)
- * leaves a repository with some. Only a change from none to some counts: conflicts already there when
- * GitCharm starts, or more of them appearing later in the same merge, don't ask again.
+ * Tells about the conflicts as soon as a git operation (merge, rebase, pull, cherry-pick, stash pop…) leaves a
+ * repository with some, and offers to resolve them: in the merge editor, and with AI when it's on and
+ * gitcharm.ai.offerConflictResolution allows it. gitcharm.notifyOnConflicts turns the notification off; it no
+ * longer depends on AI being enabled (#160). Only a change from none to some counts: conflicts already there
+ * when GitCharm starts, or more of them appearing later in the same merge, don't notify again.
  */
 function watchNewConflicts(manager: WorkspaceGitManager): vscode.Disposable {
   const previous = new Map<string, number>();
@@ -176,19 +178,44 @@ function watchNewConflicts(manager: WorkspaceGitManager): vscode.Disposable {
       previous.set(repo.repoId, repo.conflictCount);
       if (before === undefined || before > 0 || repo.conflictCount === 0) continue;
       const cfg = vscode.workspace.getConfiguration('gitcharm');
-      if (!cfg.get<boolean>('ai.enabled', true) || !cfg.get<boolean>('ai.offerConflictResolution', true)) continue;
+      if (!cfg.get<boolean>('notifyOnConflicts', true)) continue;
+      const offerAi = cfg.get<boolean>('ai.enabled', true) && cfg.get<boolean>('ai.offerConflictResolution', true);
       const name = manager.getRepoMetas().find(m => m.id === repo.repoId)?.name ?? path.basename(repo.repoId);
-      const resolve = vscode.l10n.t('Resolve with AI');
+      const files = [...repo.stagedFiles, ...repo.unstagedFiles]
+        .filter((f, i, all) => f.status === 'conflicted' && all.findIndex(o => o.absolutePath === f.absolutePath) === i);
+      const withAi = vscode.l10n.t('Resolve with AI');
+      const resolve = vscode.l10n.t('Resolve Conflicts');
       const open = vscode.l10n.t('Open Commit Panel');
-      const message = plural(repo.conflictCount,
-        vscode.l10n.t('{0}: 1 file has conflicts. Resolve it with AI?', name),
-        vscode.l10n.t('{0}: {1} files have conflicts. Resolve them with AI?', name, repo.conflictCount));
-      void vscode.window.showWarningMessage(message, resolve, open).then(picked => {
-        if (picked === resolve) void vscode.commands.executeCommand('gitcharm.resolveAllConflictsWithAi', repo.repoId);
+      const message = offerAi
+        ? plural(repo.conflictCount,
+          vscode.l10n.t('{0}: 1 file has conflicts. Resolve it with AI?', name),
+          vscode.l10n.t('{0}: {1} files have conflicts. Resolve them with AI?', name, repo.conflictCount))
+        : plural(repo.conflictCount,
+          vscode.l10n.t('{0}: 1 file has conflicts.', name),
+          vscode.l10n.t('{0}: {1} files have conflicts.', name, repo.conflictCount));
+      const actions = offerAi ? [withAi, resolve, open] : [resolve, open];
+      void vscode.window.showWarningMessage(message, ...actions).then(picked => {
+        if (picked === withAi) void vscode.commands.executeCommand('gitcharm.resolveAllConflictsWithAi', repo.repoId);
+        else if (picked === resolve) void openConflictInMergeEditor(repo.repoId, files.map(f => ({ uri: vscode.Uri.file(f.absolutePath), path: f.path })));
         else if (picked === open) void vscode.commands.executeCommand('gitcharm.commitPanel.focus');
       });
     }
   });
+}
+
+/** Opens the conflicted file in the merge editor, after asking which one when there are several. */
+async function openConflictInMergeEditor(repoId: string, files: { uri: vscode.Uri; path: string }[]): Promise<void> {
+  // The status may not list them (yet): the Commit Panel will
+  if (files.length === 0) { await vscode.commands.executeCommand('gitcharm.commitPanel.focus'); return; }
+  let target = files[0];
+  if (files.length > 1) {
+    const picked = await vscode.window.showQuickPick(
+      files.map(f => ({ label: path.basename(f.path), description: path.dirname(f.path) === '.' ? undefined : path.dirname(f.path), file: f })),
+      { placeHolder: vscode.l10n.t('Choose a file to resolve'), title: path.basename(repoId) },
+    );
+    target = picked?.file as typeof target;
+  }
+  if (target) await vscode.commands.executeCommand('gitcharm.openMergeEditor', target.uri);
 }
 
 export function registerConflictAiCommands(context: vscode.ExtensionContext, manager: WorkspaceGitManager): void {

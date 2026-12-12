@@ -1994,5 +1994,9 @@
   "Codes such as :bug: are shown as their emoji; the commits keep them as written.": "Los códigos como :bug: se muestran como su emoji; los commits los conservan tal como se escribieron.",
   "Codes are inserted and shown as written, such as :bug:.": "Los códigos se insertan y se muestran tal como se escriben, como :bug:.",
   "No Gitmoji button or : completion; commit messages are shown as written.": "Sin botón Gitmoji ni autocompletado con :; los mensajes de commit se muestran tal como se escribieron.",
-  "Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.": "Emojis de la guía de gitmoji.dev en los mensajes de commit: un botón y autocompletado con : para insertarlos, y sus códigos mostrados como emoji."
+  "Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.": "Emojis de la guía de gitmoji.dev en los mensajes de commit: un botón y autocompletado con : para insertarlos, y sus códigos mostrados como emoji.",
+  "Merge conflicts": "Conflictos de merge",
+  "{0}: 1 file has conflicts.": "{0}: 1 archivo tiene conflictos.",
+  "{0}: {1} files have conflicts.": "{0}: {1} archivos tienen conflictos.",
+  "Choose a file to resolve": "Elige un archivo para resolver"
 }

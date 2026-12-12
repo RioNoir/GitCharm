@@ -1379,6 +1379,12 @@
             "default": true,
             "description": "%config.notifyOnOrphanBranches.description%"
           },
+          "gitcharm.notifyOnConflicts": {
+            "order": 58,
+            "type": "boolean",
+            "default": true,
+            "description": "%config.notifyOnConflicts.description%"
+          },
           "gitcharm.showLastCommitInBranchMenu": {
             "order": 58,
             "type": "boolean",
