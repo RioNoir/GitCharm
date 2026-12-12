@@ -5,11 +5,11 @@ All notable changes to GitCharm are documented in this file.
 ## Unreleased
 
 ### ✨ New Features
-- In a side bar, the Log Panel shows the selected commit's details below the commit list, across its full width, instead of beside it, where neither had room to be read. A splitter between them sets the details' height, which they keep when reopened. In the bottom panel and the undocked window the details stay on the right
+- In a side bar, the Log Panel shows the selected commit's details below the commit list, across its full width, instead of beside it, where neither had room to be read. A splitter between them sets the details' height, which they keep when reopened until VS Code is restarted. In the bottom panel and the undocked window the details stay on the right, in [#159](https://github.com/RioNoir/GitCharm/pull/159) by [@schrodlm](https://github.com/schrodlm)
 
 ### 🐛 Bug Fixes
-- Moving the selection down with the keyboard past the bottom of the Log Panel keeps the selected commit in view at the bottom edge of the list, instead of scrolling past it and leaving it a page above the top edge
-- The Log Panel in a side bar keeps its compact layout when its section is wider than tall, as below the Commit Panel, instead of switching to the bottom panel's layout with the filters bar and the branch sidebar. A bottom panel narrower than 600px now gets the compact layout too
+- Moving the selection down with the keyboard past the bottom of the Log Panel keeps the selected commit in view at the bottom edge of the list, instead of scrolling past it and leaving it a page above the top edge, in [#159](https://github.com/RioNoir/GitCharm/pull/159) by [@schrodlm](https://github.com/schrodlm)
+- The Log Panel in a side bar keeps its compact layout when its section is wider than tall, as below the Commit Panel, instead of switching to the bottom panel's layout with the filters bar and the branch sidebar. A bottom panel narrower than 600px now gets the compact layout too, in [#159](https://github.com/RioNoir/GitCharm/pull/159) by [@schrodlm](https://github.com/schrodlm)
 
 ## v0.10.1
 

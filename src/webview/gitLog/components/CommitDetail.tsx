@@ -1176,24 +1176,18 @@ const MERGE_MINIMAL_ROW_HEIGHT = 18;
 const MERGE_MINIMAL_ROW_GAP = 2;
 const MERGE_MINIMAL_VISIBLE_ROWS = 4;
 
+const containerBase = {
+  position: 'relative' as const,
+  display: 'flex',
+  flexDirection: 'column' as const,
+  height: '100%',
+  background: 'var(--vscode-sideBar-background)',
+};
+
 const styles = {
-  container: {
-    position: 'relative' as const,
-    display: 'flex',
-    flexDirection: 'column' as const,
-    height: '100%',
-    borderLeft: '1px solid var(--vscode-panel-border)',
-    background: 'var(--vscode-sideBar-background)',
-  },
-  containerBelowList: {
-    position: 'relative' as const,
-    display: 'flex',
-    flexDirection: 'column' as const,
-    height: '100%',
-    boxSizing: 'border-box' as const,
-    borderTop: '1px solid var(--vscode-panel-border)',
-    background: 'var(--vscode-sideBar-background)',
-  },
+  container: { ...containerBase, borderLeft: '1px solid var(--vscode-panel-border)' },
+  // Below the commit list (Log Panel in a side bar): the border runs along the top instead.
+  containerBelowList: { ...containerBase, boxSizing: 'border-box' as const, borderTop: '1px solid var(--vscode-panel-border)' },
   // Full-page variant (the "Open Full Detail" panel): commit header/metadata on the left,
   // file list on the right, side by side instead of stacked — there's room for two columns
   // there, unlike the narrow Log Panel sidebar this component is normally embedded in.
