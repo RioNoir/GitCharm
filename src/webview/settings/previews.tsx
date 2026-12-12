@@ -5,6 +5,9 @@ import { Codicon } from '../shared/Codicon';
 import { GitCharmIcon } from '../shared/GitCharmIcon';
 import type { PreviewId } from './layout';
 import { modelPrefix, normalizeBranchModels } from '../../host/types/branchModels';
+import { gitmojis } from 'gitmojis';
+import { filterGitmojis } from '../commitPanel/gitmoji';
+import { displayGitmojis, toGitmojiMode } from '../../host/utils/gitmojiText';
 
 // Mock-ups of GitCharm's UI, redrawn from the values being edited, so a setting's effect is visible before going
 // looking for it. Each plays a short scene in a loop (selecting files, moving through commits…). They're
@@ -93,6 +96,7 @@ function PreviewContent({ id, ...props }: PreviewProps & { id: PreviewId }) {
         {id === 'sync' && <SyncPreview {...props} />}
         {id === 'notifications' && <NotificationsPreview {...props} />}
         {id === 'editor' && <EditorPreview {...props} />}
+        {id === 'gitmoji' && <GitmojiPreview {...props} />}
       </div>
     </figure>
   );
@@ -658,6 +662,87 @@ function EditorPreview({ get }: PreviewProps) {
         </div>
       </div>
       {!annotations && <div className="pv-footnote"><Codicon name="info" /> {l10n.t('Annotations are off: blame can no longer be shown beside the line numbers.')}</div>}
+    </div>
+  );
+}
+
+// ── Gitmoji ─────────────────────────────────────────────────────────────────
+
+const GITMOJI_QUERY = 'bu';
+const GITMOJI_MESSAGE = 'Fix login redirect';
+/** The Log Panel's messages as stored: codes and an emoji, shown per the setting. */
+const GITMOJI_LOG = [
+  { hash: 'a1b2c3d', message: ':sparkles: Add search filters', author: 'Alex Kim' },
+  { hash: 'e4f5a6b', message: ':memo: Update the README', author: 'Sam Rivera' },
+  { hash: '9c8d7e6', message: '♻️ Simplify the sync state', author: 'Jo Chen' },
+];
+
+/**
+ * Scene: `:bu` is typed in the commit message, the gitmojis matching it are listed, the first is inserted
+ * (as emoji or as code) and the rest of the message typed; the commit then tops the Log Panel, whose
+ * messages show their codes as emoji or as written.
+ */
+function GitmojiPreview({ get }: PreviewProps) {
+  const mode = toGitmojiMode(get<string>('gitmoji'));
+  const on = mode !== 'off';
+  // 0: empty; 1–2: ":", ":bu" with the list; 3: picked; 4–6: the message typed; 7–9: committed, in the log.
+  const step = useLoop(10, 700, 6);
+  const matches = filterGitmojis(gitmojis, GITMOJI_QUERY).slice(0, 4);
+  const picked = matches[0];
+  const inserted = mode === 'code' ? picked.code : picked.emoji;
+  const typed = step < 4 ? 0 : step >= 6 ? GITMOJI_MESSAGE.length : Math.round(GITMOJI_MESSAGE.length * (step - 3) / 3);
+  const committed = step >= 7;
+
+  let text = '';
+  if (on && step === 1) text = ':';
+  else if (on && step === 2) text = `:${GITMOJI_QUERY}`;
+  else if (on && step >= 3) text = `${inserted} ${GITMOJI_MESSAGE.slice(0, typed)}`;
+  else if (!on && step >= 3) text = GITMOJI_MESSAGE.slice(0, typed);
+  const storedMessage = on ? `${inserted} ${GITMOJI_MESSAGE}` : GITMOJI_MESSAGE;
+  const log = committed ? [{ hash: 'f0e1d2c', message: storedMessage, author: 'You', isNew: true }, ...GITMOJI_LOG] : GITMOJI_LOG;
+
+  return (
+    <div className="pv-stack">
+      <div className="pv-panel pv-commit">
+        <div className="pv-commitbox">
+          <div className="pv-textarea">
+            {committed ? (
+              <span className="pv-in pv-committed"><Codicon name="pass" style={{ fontSize: 11 }} /> {l10n.t('Committed 1 file')}</span>
+            ) : text ? (
+              <span className="pv-grow">{text}<span className="pv-caret" /></span>
+            ) : (
+              <span className="pv-muted pv-grow">{l10n.t('Commit message ({0} to commit)', shortcut(['mod'], 'Enter'))}</span>
+            )}
+            {on && <Codicon name="smiley" style={{ fontSize: 11, marginLeft: 'auto', opacity: 0.7 }} />}
+          </div>
+          {on && step === 2 && (
+            <div className="pv-quickpick pv-in">
+              {matches.map((g, i) => (
+                <div key={g.code} className={`pv-qp-item${i === 0 ? ' active' : ''}`}>
+                  <span>{g.emoji}</span> <span className="mono">{g.code}</span> <span className="pv-muted pv-ellipsis">{g.description}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="pv-panel">
+        {log.map(c => (
+          <div key={c.hash} className={`pv-graph-row${'isNew' in c ? ' pv-in selected' : ''}`}>
+            <span className="pv-grow pv-ellipsis">{displayGitmojis(c.message, mode)}</span>
+            <span className="pv-muted">{c.author}</span>
+            <span className="pv-muted mono">{c.hash}</span>
+          </div>
+        ))}
+      </div>
+      <div className="pv-footnote">
+        <Codicon name="info" />{' '}
+        {mode === 'emoji'
+          ? l10n.t('Codes such as :bug: are shown as their emoji; the commits keep them as written.')
+          : mode === 'code'
+            ? l10n.t('Codes are inserted and shown as written, such as :bug:.')
+            : l10n.t('No Gitmoji button or : completion; commit messages are shown as written.')}
+      </div>
     </div>
   );
 }

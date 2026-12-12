@@ -1,7 +1,7 @@
 import * as l10n from '@vscode/l10n';
 
 /** Previews drawn beside a category's settings, reacting to their current values (see previews.tsx). */
-export type PreviewId = 'changesView' | 'gitLog' | 'appearance' | 'discovery' | 'branches' | 'sync' | 'notifications' | 'editor';
+export type PreviewId = 'changesView' | 'gitLog' | 'appearance' | 'discovery' | 'branches' | 'sync' | 'notifications' | 'editor' | 'gitmoji';
 
 export interface CategoryDef {
   id: string;
@@ -82,7 +82,7 @@ export function getCategories(): CategoryDef[] {
       description: l10n.t('How the Commit Panel lists your changes, what its main buttons do, and which tabs it shows.'),
       keys: [
         'changesViewMode', 'defaultCommitAction', 'defaultSaveAction', 'openCommitPanelOnConflictResolved',
-        'commitSignoff', 'commitPanel.subjectMaxLength', 'commitPanel.keepCommitMessage', 'gitmoji',
+        'commitSignoff', 'commitPanel.subjectMaxLength', 'commitPanel.keepCommitMessage',
         'commitPanel.showShelfTab', 'commitPanel.showStashTab', 'commitPanel.showWorktreesTab', 'commitPanel.showPullRequestsTab', 'commitPanel.showIssuesTab',
         'commitPanel.showSyncTab', 'commitPanel.tabOrder', 'commitPanel.defaultTab', 'commitPanel.tabLabels',
         'commitPanel.showChangesBadge', 'commitPanel.showShelfBadge', 'commitPanel.showStashBadge', 'commitPanel.showWorktreesBadge',
@@ -137,6 +137,12 @@ export function getCategories(): CategoryDef[] {
       label: l10n.t('MCP Server'),
       description: l10n.t('Let coding agents such as Claude Code, Codex or Copilot use GitCharm\'s Git, pull request and issue tools on the repositories open in this window.'),
       keys: ['mcp.enabled', 'mcp.confirmation'],
+    },
+    {
+      id: 'gitmoji', group: integrations, icon: 'smiley', preview: 'gitmoji',
+      label: 'Gitmoji',
+      description: l10n.t('Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.'),
+      keys: ['gitmoji'],
     },
     {
       id: 'discovery', group: advanced, icon: 'search', preview: 'discovery',

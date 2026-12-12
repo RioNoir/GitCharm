@@ -1989,5 +1989,10 @@
   "Off": "Aus",
   "Emoji (🐛)": "Emoji (🐛)",
   "Code (:bug:)": "Code (:bug:)",
-  "Insert a gitmoji": "Gitmoji einfügen"
+  "Insert a gitmoji": "Gitmoji einfügen",
+  "Committed 1 file": "1 Datei committet",
+  "Codes such as :bug: are shown as their emoji; the commits keep them as written.": "Codes wie :bug: werden als Emoji angezeigt; die Commits behalten sie wie geschrieben.",
+  "Codes are inserted and shown as written, such as :bug:.": "Codes werden wie geschrieben eingefügt und angezeigt, z. B. :bug:.",
+  "No Gitmoji button or : completion; commit messages are shown as written.": "Keine Gitmoji-Schaltfläche und keine :-Vervollständigung; Commit-Nachrichten werden wie geschrieben angezeigt.",
+  "Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.": "Emojis aus dem Leitfaden von gitmoji.dev in Commit-Nachrichten: eine Schaltfläche und :-Vervollständigung zum Einfügen, und ihre Codes als Emoji angezeigt."
 }
