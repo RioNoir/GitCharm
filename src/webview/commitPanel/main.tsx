@@ -2032,6 +2032,7 @@ function App() {
             insertRequest={commitInsert}
             onInsertHandled={() => setCommitInsert(null)}
             onPickGitmoji={panelConfig && panelConfig.gitmoji !== 'off' ? () => getVsCodeApi().postMessage({ type: 'COMMIT_PICK_GITMOJI' } satisfies CommitToHostMsg) : undefined}
+            gitmojiMode={panelConfig && panelConfig.gitmoji !== 'off' ? panelConfig.gitmoji : undefined}
             vscodeSelectedRepos={store.changesViewMode === 'vscode' ? vscodeSelectedRepos : undefined}
             getSelectedFilesForRepo={store.getSelectedFilesForRepo}
             onDeselectRepo={repoId => {

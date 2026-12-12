@@ -8,7 +8,8 @@ import * as l10n from '@vscode/l10n';
 import { shortcut } from '../../shared/shortcut';
 import { plural } from '../../shared/l10n';
 import { isImeComposing } from '../../shared/ime';
-import { applyGitmojiPrefix } from '../gitmojiPrefix';
+import { applyGitmojiPrefix } from '../gitmoji';
+import { useGitmojiSuggest } from './GitmojiSuggest';
 
 interface Props {
   message: string;
@@ -57,6 +58,8 @@ interface Props {
   onInsertHandled?: () => void;
   /** Shows the Gitmoji button (gitcharm.commitPanel.gitmoji isn't off), which asks the host for the list. */
   onPickGitmoji?: () => void;
+  /** gitcharm.commitPanel.gitmoji when not off: typing `:` lists the gitmojis, inserting the emoji or its code. */
+  gitmojiMode?: 'emoji' | 'code';
 }
 
 interface DropdownButtonItem { icon: string; label: string; onSelect: () => void; separatorAfter?: boolean; }
@@ -228,7 +231,7 @@ export function UnifiedCommitForm({
   loading, changesViewMode, defaultCommitAction = 'commit', defaultSaveAction = 'stash', vscodeSelectedRepos, getSelectedFilesForRepo, onDeselectRepo, onMessageChange, onAmendToggle, onCommit, onCommitAndPush, onCommitPushAndOpenPullRequest, onShelve, onStash,
   onSyncAction, onPullRepos, onPushRepos, onForcePushRepos,
   aiEnabled, onAutopilot, onAutopilotContextMenu, generatingMessage,
-  activeProfile, onOpenProfiles, onRebaseAction, subjectMaxLength = 0, insertRequest, onInsertHandled, onPickGitmoji,
+  activeProfile, onOpenProfiles, onRebaseAction, subjectMaxLength = 0, insertRequest, onInsertHandled, onPickGitmoji, gitmojiMode,
 }: Props) {
   const metaMap = new Map(repoMetas.map(m => [m.id, m]));
   const [textareaFocused, setTextareaFocused] = useState(false);
@@ -296,6 +299,7 @@ export function UnifiedCommitForm({
   const amend = amendFlags[amendRepoId ?? ''] ?? false;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const gitmojiSuggest = useGitmojiSuggest(textareaRef, gitmojiMode, onMessageChange);
   /** Where the cursor was when the message box last had focus — a button click takes the focus away before inserting. */
   const lastCaretRef = useRef<{ start: number; end: number } | null>(null);
   const rememberCaret = () => {
@@ -530,16 +534,17 @@ export function UnifiedCommitForm({
           className="gs-commit-textarea"
           style={styles.textarea(generatingMessage, textareaFocused)}
           value={message}
-          onChange={(e) => onMessageChange(e.target.value)}
+          onChange={(e) => { onMessageChange(e.target.value); gitmojiSuggest.update(e.target.value); }}
           onFocus={() => setTextareaFocused(true)}
-          onBlur={() => { rememberCaret(); setTextareaFocused(false); }}
-          onSelect={rememberCaret}
+          onBlur={() => { rememberCaret(); setTextareaFocused(false); gitmojiSuggest.close(); }}
+          onSelect={() => { rememberCaret(); gitmojiSuggest.update(); }}
           placeholder={generatingMessage ? l10n.t('Generating commit message…') : l10n.t('Commit message ({0} to commit)', shortcut(['mod'], 'Enter'))}
           readOnly={generatingMessage}
           rows={2}
           onContextMenu={handleCtxMenu}
           onKeyDown={(e) => {
             if (isImeComposing(e)) return;
+            if (gitmojiSuggest.onKeyDown(e)) return;
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canCommit) {
               e.preventDefault();
               commitActions[mainAction].run();
@@ -558,6 +563,7 @@ export function UnifiedCommitForm({
             <Codicon name={generatingMessage ? 'loading~spin' : 'sparkle'} style={{ fontSize: '16px' }} />
           </button>
         )}
+        {gitmojiSuggest.popup}
         {onPickGitmoji && (
           <button
             data-autopilot-btn=""
