@@ -1548,6 +1548,12 @@
             "default": "ask",
             "description": "%config.pullMode.description%"
           },
+          "gitcharm.pullAutoStash": {
+            "order": 57,
+            "type": "boolean",
+            "default": true,
+            "description": "%config.pullAutoStash.description%"
+          },
           "gitcharm.commitSignoff": {
             "order": 58,
             "type": "boolean",

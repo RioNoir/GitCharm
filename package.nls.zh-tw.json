@@ -232,6 +232,7 @@
   "config.autoFetchInterval.description": "在 VS Code 處於焦點時，每隔這麼多分鐘從所有遠端擷取一次。0 表示關閉。新的傳入提交會像啟動時一樣通知。",
   "config.fetchPrune.description": "擷取時，移除遠端上已不存在的遠端追蹤分支。",
   "config.pullMode.description": "GitCharm 的提取方式。",
+  "config.pullAutoStash.description": "在提取（Update Project、Sync、Pull）之前，將已追蹤檔案中未提交的變更存入 stash，並在之後還原，與 JetBrains IDE 的做法相同。否則 git 會拒絕在有本機變更時重訂基底。如果還原時發生衝突，衝突會標記在檔案中，變更仍保留在 stash 中。",
   "config.pullMode.ask": "在 GitCharm 提供選擇的地方詢問要合併還是重定基底；其他地方使用合併。",
   "config.pullMode.merge": "合併傳入的變更。",
   "config.pullMode.rebase": "將目前分支重定基底至傳入的變更上。",

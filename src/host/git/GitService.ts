@@ -18,6 +18,7 @@ import type {
 import type { CompareCounts, CompareRange, RangeFileEntry, RebaseCommit, RebasePlanEntry, StashEntry, UnpushedCommit } from '../types/messages';
 import { buildRebaseTodo, shQuote } from './rebaseTodo';
 import { planDrop, planSquash, readSquashGroups, type Rewrite, type SquashGroup } from './historyRewrite';
+import { hasTrackedChanges, runWithAutostash } from './autostash';
 import { compareRangeArgs, isSafeCompareRef } from './compareRange';
 import { effectiveRemoteUrl } from './remoteUrl';
 import { LOG_REF_NAMESPACES, logRevisionArgs } from './logRefs';
@@ -1618,7 +1619,7 @@ export class GitService {
 
   /** Whether tracked files have uncommitted changes, which keep a rebase from starting. */
   async hasTrackedChanges(): Promise<boolean> {
-    return (await this.git.raw(['status', '--porcelain', '--untracked-files=no'])).trim() !== '';
+    return hasTrackedChanges(args => this.git.raw(args));
   }
 
   async isAncestorOfHead(hash: string): Promise<boolean> {
@@ -1866,15 +1867,42 @@ export class GitService {
     return name && name !== 'HEAD' ? name : undefined;
   }
 
+  /**
+   * Whether a pull should stash the local changes first and restore them after (gitcharm.pullAutoStash, #161),
+   * as JetBrains IDEs do: git otherwise refuses to rebase, and to merge over changed files.
+   */
+  private async pullNeedsAutostash(): Promise<boolean> {
+    if (!vscode.workspace.getConfiguration('gitcharm').get<boolean>('pullAutoStash', true)) return false;
+    return this.hasTrackedChanges().catch(() => false);
+  }
+
+  /** Runs a git command given --autostash; local changes that could not be put back cleanly are an error. */
+  private async withAutostash(args: string[]): Promise<void> {
+    if (await runWithAutostash(gitArgs => this.git.raw(gitArgs), args) === 'kept') {
+      throw new Error(vscode.l10n.t('Updated, but your local changes conflict with the incoming ones: resolve the conflicts in the marked files. Your changes are also kept in the stash.'));
+    }
+  }
+
   async pull(): Promise<string> {
+    const autostash = await this.pullNeedsAutostash();
     const vsRepo = await this.remoteVsRepo();
     if (vsRepo) {
       if (!vsRepo.state.HEAD?.upstream) return vscode.l10n.t('No remote tracking branch — skipped');
+      if (autostash) {
+        // The API pull cannot stash first: fetch through VS Code (for its credentials), then merge locally.
+        await vsRepo.fetch();
+        await this.withAutostash(['merge', '--no-edit', '--autostash', '@{u}']);
+        return vscode.l10n.t('pulled');
+      }
       await vsRepo.pull();
       return vscode.l10n.t('pulled');
     }
     const tracking = await this.git.raw(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']).catch(() => '');
     if (!tracking.trim()) return vscode.l10n.t('No remote tracking branch — skipped');
+    if (autostash) {
+      await this.withAutostash(['pull', '--no-rebase', '--no-edit', '--autostash']);
+      return vscode.l10n.t('pulled');
+    }
     const result = await this.git.pull();
     return vscode.l10n.t('{0} files changed, {1} insertions, {2} deletions', result.summary.changes, result.summary.insertions, result.summary.deletions);
   }
@@ -1895,26 +1923,30 @@ export class GitService {
   async pullFastForwardOnly(): Promise<string> {
     const tracking = (await this.git.raw(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']).catch(() => '')).trim();
     if (!tracking) return vscode.l10n.t('No remote tracking branch — skipped');
-    await this.git.raw(['pull', '--ff-only']);
+    if (await this.pullNeedsAutostash()) await this.withAutostash(['pull', '--ff-only', '--autostash']);
+    else await this.git.raw(['pull', '--ff-only']);
     return vscode.l10n.t('pulled (fast-forward)');
   }
 
   async pullRebase(): Promise<string> {
+    const autostash = await this.pullNeedsAutostash();
     const vsRepo = await this.remoteVsRepo();
     if (vsRepo) {
       if (!vsRepo.state.HEAD?.upstream) return vscode.l10n.t('No remote tracking branch — skipped');
       const upstream = vsRepo.state.HEAD.upstream;
       // The fetch goes through VS Code, for its credentials; the rebase is local, so plain git
-      // does it when the API lacks rebase (Cursor's does, #141).
+      // does it when the API lacks rebase (Cursor's does, #141) or can't stash first.
       await vsRepo.fetch();
       const onto = `${upstream.remote}/${upstream.name}`;
-      if (typeof vsRepo.rebase === 'function') await vsRepo.rebase(onto);
+      if (autostash) await this.withAutostash(['rebase', '--autostash', onto]);
+      else if (typeof vsRepo.rebase === 'function') await vsRepo.rebase(onto);
       else await this.git.rebase([onto]);
       return vscode.l10n.t('pulled (rebase)');
     }
     const tracking = (await this.git.raw(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']).catch(() => '')).trim();
     if (!tracking) return vscode.l10n.t('No remote tracking branch — skipped');
-    await this.git.raw(['pull', '--rebase']);
+    if (autostash) await this.withAutostash(['pull', '--rebase', '--autostash']);
+    else await this.git.raw(['pull', '--rebase']);
     return vscode.l10n.t('pulled (rebase)');
   }
 
@@ -2090,8 +2122,10 @@ export class GitService {
 
   async pullFromRemote(remote: string, branch: string, rebase: boolean): Promise<void> {
     // VS Code API pull() doesn't accept remote/branch args — use simple-git
-    const args = rebase ? ['pull', '--rebase', remote, branch] : ['pull', remote, branch];
-    await this.git.raw(args);
+    const autostash = await this.pullNeedsAutostash();
+    const args = ['pull', rebase ? '--rebase' : '--no-rebase', ...(autostash ? ['--autostash'] : []), remote, branch];
+    if (autostash) await this.withAutostash(args);
+    else await this.git.raw(args);
   }
 
   /**

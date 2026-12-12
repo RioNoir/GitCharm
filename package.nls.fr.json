@@ -232,6 +232,7 @@
   "config.autoFetchInterval.description": "Récupérer depuis tous les remotes toutes les N minutes, tant que VS Code a le focus. 0 le désactive. Les nouveaux commits entrants sont signalés comme au démarrage.",
   "config.fetchPrune.description": "Lors d'un fetch, supprimer les branches de suivi qui n'existent plus sur le remote.",
   "config.pullMode.description": "Comment GitCharm effectue les pulls.",
+  "config.pullAutoStash.description": "Avant un pull (Update Project, Sync, Pull), mettre dans un stash les modifications non commitées des fichiers suivis et les restaurer ensuite, comme les IDE JetBrains. Sans cela, git refuse de faire un rebase avec des modifications locales. Si leur restauration crée des conflits, ils sont marqués dans les fichiers et les modifications restent dans le stash.",
   "config.pullMode.ask": "Demander s'il faut merger ou rebaser là où GitCharm propose le choix ; merger ailleurs.",
   "config.pullMode.merge": "Merger les modifications entrantes.",
   "config.pullMode.rebase": "Rebaser la branche courante sur les modifications entrantes.",

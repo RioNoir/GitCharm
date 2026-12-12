@@ -1998,5 +1998,9 @@
   "Merge conflicts": "合併衝突",
   "{0}: 1 file has conflicts.": "{0}: 1 個檔案有衝突。",
   "{0}: {1} files have conflicts.": "{0}: {1} 個檔案有衝突。",
-  "Choose a file to resolve": "選擇要解決的檔案"
+  "Choose a file to resolve": "選擇要解決的檔案",
+  "Pull stashes local changes and restores them": "提取時將本機變更存入 stash 並還原",
+  "Pull stops on local changes": "有本機變更時提取會停止",
+  "Stash local changes on pull": "提取時將本機變更存入 stash",
+  "Updated, but your local changes conflict with the incoming ones: resolve the conflicts in the marked files. Your changes are also kept in the stash.": "已更新，但你的本機變更與傳入的變更衝突：請解決已標記檔案中的衝突。你的變更也保留在 stash 中。"
 }

@@ -232,6 +232,7 @@
   "config.autoFetchInterval.description": "在 VS Code 处于焦点时，每隔这么多分钟从所有远程获取一次。0 表示关闭。新的传入提交会像启动时一样通知。",
   "config.fetchPrune.description": "获取时，删除远程上已不存在的远程跟踪分支。",
   "config.pullMode.description": "GitCharm 的拉取方式。",
+  "config.pullAutoStash.description": "在拉取（Update Project、Sync、Pull）之前，将已跟踪文件中未提交的更改存入 stash，并在之后恢复，与 JetBrains IDE 的做法相同。否则 git 会拒绝在有本地更改时变基。如果恢复时发生冲突，冲突会标记在文件中，更改仍保留在 stash 中。",
   "config.pullMode.ask": "在 GitCharm 提供选择的地方询问合并还是变基；其他地方使用合并。",
   "config.pullMode.merge": "合并传入的更改。",
   "config.pullMode.rebase": "将当前分支变基到传入的更改上。",

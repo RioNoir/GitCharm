@@ -122,6 +122,7 @@ Every setting can also be changed from **GitCharm: Settings**, which groups them
 | `gitcharm.commitPanel.keepCommitMessage` | `false` | Keep the commit message in the Commit Panel after committing, to reuse it for the next commit. |
 | `gitcharm.promptAddUntrackedToGit` | `true` | Offer to add new untracked files to Git. |
 | `gitcharm.pullMode` | `ask` | How GitCharm pulls: `ask` (merge/rebase picker where offered, merge elsewhere), `merge`, `rebase` or `ffOnly`. |
+| `gitcharm.pullAutoStash` | `true` | Before a pull (Update Project, Sync, Pull), stash the uncommitted changes to tracked files and restore them afterwards, as JetBrains IDEs do. If restoring them conflicts, the conflicts are marked in the files and the changes stay in the stash. |
 | `gitcharm.fetchOnStartup` | `true` | Fetch all remotes when GitCharm activates. |
 | `gitcharm.autoFetchInterval` | `0` | Fetch from every remote every this many minutes while VS Code is focused (`0`: off). New incoming commits are notified as at startup. |
 | `gitcharm.fetchPrune` | `true` | Remove remote-tracking branches that no longer exist on the remote when fetching. |
