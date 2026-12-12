@@ -158,6 +158,8 @@ export interface CommitPanelConfig {
   subjectMaxLength: number;
   /** Leave the commit message in the box after a commit, to reuse it (#109). */
   keepCommitMessage: boolean;
+  /** The Gitmoji button next to the commit message, and whether it inserts the emoji or its `:code:` (#158). */
+  gitmoji: 'off' | 'emoji' | 'code';
 }
 
 export type HostToCommitMsg =
@@ -204,6 +206,8 @@ export type HostToCommitMsg =
   | { type: 'ISSUE_INVALIDATED' }
   /** Text to insert into the commit message at the cursor — e.g. an issue reference picked from the commit form. */
   | { type: 'COMMIT_INSERT_TEXT'; text: string }
+  /** The gitmoji picked from COMMIT_PICK_GITMOJI's list, to start the commit message with. */
+  | { type: 'COMMIT_GITMOJI_PICKED'; gitmoji: string }
   | ({ type: 'COMMIT_VIEW_SORT_SETTINGS_UPDATE' } & ViewAndSortSettings)
   | { type: 'COMMIT_SWITCH_TAB'; tab: CommitPanelTabId }
   | { type: 'COMMIT_DESELECT_FILE'; filePath: string };
@@ -276,6 +280,7 @@ export type CommitToHostMsg =
   | { type: 'PUSH_EXPLAIN_COMMIT'; repoId: string; hash: string }
   | { type: 'PUSH_VIEW_COMBINED_DIFF'; repoId: string; hashes: string[] }
   | { type: 'COMMIT_OPEN_ALL_CHANGES'; repoId: string; section?: 'staged' | 'unstaged' }
+  | { type: 'COMMIT_PICK_GITMOJI' }
   | { type: 'COMMIT_OPEN_LOG'; hash: string; repoId: string }
   | { type: 'COMMIT_UNDO_COMMIT'; requestId: string; repoId: string }
   | { type: 'CHANGELISTS_CREATE'; name: string }

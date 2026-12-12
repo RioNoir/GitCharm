@@ -1985,5 +1985,9 @@
   "Blame in the status bar": "状态栏中的追溯",
   "GitCharm Blame": "GitCharm 追溯",
   "Commit message in the status bar": "状态栏中的提交消息",
-  "Only the staged changes will be committed. Click to commit the whole file.": "只会提交已暂存的更改。点击以提交整个文件。"
+  "Only the staged changes will be committed. Click to commit the whole file.": "只会提交已暂存的更改。点击以提交整个文件。",
+  "Off": "关闭",
+  "Emoji (🐛)": "表情 (🐛)",
+  "Code (:bug:)": "代码 (:bug:)",
+  "Start the commit message with a gitmoji": "以 gitmoji 开始提交消息"
 }

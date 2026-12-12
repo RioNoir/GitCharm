@@ -82,7 +82,7 @@ export function getCategories(): CategoryDef[] {
       description: l10n.t('How the Commit Panel lists your changes, what its main buttons do, and which tabs it shows.'),
       keys: [
         'changesViewMode', 'defaultCommitAction', 'defaultSaveAction', 'openCommitPanelOnConflictResolved',
-        'commitSignoff', 'commitPanel.subjectMaxLength', 'commitPanel.keepCommitMessage',
+        'commitSignoff', 'commitPanel.subjectMaxLength', 'commitPanel.keepCommitMessage', 'commitPanel.gitmoji',
         'commitPanel.showShelfTab', 'commitPanel.showStashTab', 'commitPanel.showWorktreesTab', 'commitPanel.showPullRequestsTab', 'commitPanel.showIssuesTab',
         'commitPanel.showSyncTab', 'commitPanel.tabOrder', 'commitPanel.defaultTab', 'commitPanel.tabLabels',
         'commitPanel.showChangesBadge', 'commitPanel.showShelfBadge', 'commitPanel.showStashBadge', 'commitPanel.showWorktreesBadge',
@@ -183,6 +183,7 @@ export function settingLabel(key: string): string {
     case 'commitSignoff': return l10n.t('Sign off commits');
     case 'commitPanel.subjectMaxLength': return l10n.t('Commit title length');
     case 'commitPanel.keepCommitMessage': return l10n.t('Keep commit message');
+    case 'commitPanel.gitmoji': return 'Gitmoji';
     case 'protectedBranches': return l10n.t('Protected branches');
     case 'confirm.discardChanges': return l10n.t('Confirm discarding changes');
     case 'confirm.dropStashesAndShelves': return l10n.t('Confirm dropping stashes and shelves');
@@ -303,6 +304,9 @@ export function enumLabel(key: string, value: string): string {
     case 'issues.defaultFilter=mentioningMe': return l10n.t('Mentioning me');
     case 'commitPanel.tabLabels=always': return l10n.t('All tabs');
     case 'commitPanel.tabLabels=never': return l10n.t('Icons only');
+    case 'commitPanel.gitmoji=off': return l10n.t('Off');
+    case 'commitPanel.gitmoji=emoji': return l10n.t('Emoji (🐛)');
+    case 'commitPanel.gitmoji=code': return l10n.t('Code (:bug:)');
     case 'gitLogDefaultLocation=panel': return l10n.t('Bottom panel');
     case 'gitLogDefaultLocation=editorTab': return l10n.t('Editor tab');
     case 'gitLogDefaultLocation=newWindow': return l10n.t('New window');

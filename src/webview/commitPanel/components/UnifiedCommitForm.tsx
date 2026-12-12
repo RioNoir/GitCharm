@@ -8,6 +8,7 @@ import * as l10n from '@vscode/l10n';
 import { shortcut } from '../../shared/shortcut';
 import { plural } from '../../shared/l10n';
 import { isImeComposing } from '../../shared/ime';
+import { applyGitmojiPrefix } from '../gitmojiPrefix';
 
 interface Props {
   message: string;
@@ -49,10 +50,13 @@ interface Props {
   onRebaseAction: (repoId: string, action: 'continue' | 'skip' | 'abort') => void;
   /** gitcharm.commitPanel.subjectMaxLength: a longer first line gets a warning; 0 turns it off. */
   subjectMaxLength?: number;
-  /** Text to insert at the cursor (an issue reference) — `id` changes on every request, so repeats insert again. */
-  insertRequest?: { id: number; text: string } | null;
+  /** Text to insert at the cursor (an issue reference) — `id` changes on every request, so repeats insert again.
+   *  `asGitmoji`: start the message with it instead, replacing the gitmoji it starts with. */
+  insertRequest?: { id: number; text: string; asGitmoji?: boolean } | null;
   /** Called once `insertRequest` is applied, so a remount (the form lives on the Changes tab) doesn't insert it again. */
   onInsertHandled?: () => void;
+  /** Shows the Gitmoji button (gitcharm.commitPanel.gitmoji isn't off), which asks the host for the list. */
+  onPickGitmoji?: () => void;
 }
 
 interface DropdownButtonItem { icon: string; label: string; onSelect: () => void; separatorAfter?: boolean; }
@@ -224,7 +228,7 @@ export function UnifiedCommitForm({
   loading, changesViewMode, defaultCommitAction = 'commit', defaultSaveAction = 'stash', vscodeSelectedRepos, getSelectedFilesForRepo, onDeselectRepo, onMessageChange, onAmendToggle, onCommit, onCommitAndPush, onCommitPushAndOpenPullRequest, onShelve, onStash,
   onSyncAction, onPullRepos, onPushRepos, onForcePushRepos,
   aiEnabled, onAutopilot, onAutopilotContextMenu, generatingMessage,
-  activeProfile, onOpenProfiles, onRebaseAction, subjectMaxLength = 0, insertRequest, onInsertHandled,
+  activeProfile, onOpenProfiles, onRebaseAction, subjectMaxLength = 0, insertRequest, onInsertHandled, onPickGitmoji,
 }: Props) {
   const metaMap = new Map(repoMetas.map(m => [m.id, m]));
   const [textareaFocused, setTextareaFocused] = useState(false);
@@ -306,7 +310,9 @@ export function UnifiedCommitForm({
     const caret = lastCaretRef.current;
     let next: string;
     let pos: number;
-    if (caret && caret.end <= message.length) {
+    if (insertRequest.asGitmoji) {
+      ({ message: next, caret: pos } = applyGitmojiPrefix(message, text));
+    } else if (caret && caret.end <= message.length) {
       const before = message.slice(0, caret.start);
       const after = message.slice(caret.end);
       const pre = before && !/\s$/.test(before) ? ' ' : '';
@@ -550,6 +556,17 @@ export function UnifiedCommitForm({
             title={l10n.t('Generate commit message with AI (right-click for options)')}
           >
             <Codicon name={generatingMessage ? 'loading~spin' : 'sparkle'} style={{ fontSize: '16px' }} />
+          </button>
+        )}
+        {onPickGitmoji && (
+          <button
+            data-autopilot-btn=""
+            style={{ ...styles.autopilotBtn(generatingMessage), top: aiEnabled ? '26px' : '4px' }}
+            onClick={onPickGitmoji}
+            disabled={generatingMessage}
+            title={l10n.t('Start the commit message with a gitmoji')}
+          >
+            <Codicon name="smiley" style={{ fontSize: '16px' }} />
           </button>
         )}
       </div>

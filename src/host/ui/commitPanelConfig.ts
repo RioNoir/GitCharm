@@ -41,6 +41,10 @@ function orderedTabs(): CommitPanelTabId[] {
   return order;
 }
 
+function gitmojiSetting(value: string | undefined): CommitPanelConfig['gitmoji'] {
+  return value === 'emoji' || value === 'code' ? value : 'off';
+}
+
 /** `lastTab`: the tab the panel was last left on in this workspace, for the "last used" default. */
 export function getCommitPanelConfig(lastTab: CommitPanelTabId | undefined): CommitPanelConfig {
   const cfg = vscode.workspace.getConfiguration('gitcharm.commitPanel');
@@ -63,5 +67,6 @@ export function getCommitPanelConfig(lastTab: CommitPanelTabId | undefined): Com
     },
     subjectMaxLength: Math.max(0, cfg.get<number>('subjectMaxLength', 0)),
     keepCommitMessage: cfg.get<boolean>('keepCommitMessage', false) === true,
+    gitmoji: gitmojiSetting(cfg.get<string>('gitmoji', 'off')),
   };
 }

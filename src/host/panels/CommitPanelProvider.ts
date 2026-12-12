@@ -42,6 +42,7 @@ import type { IssueDetailPanel } from './IssueDetailPanel';
 import type { CreateIssuePanel } from './CreateIssuePanel';
 import { createBranchForIssue } from './IssueDetailPanel';
 import { resolveCommitCredentials } from '../git/commitCredentials';
+import { gitmojis } from 'gitmojis';
 
 type DivergedStrategy = 'merge' | 'rebase' | 'force';
 
@@ -2550,6 +2551,17 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
         const stashStatus = await this.manager.getAllStatusesFresh();
         this.post({ type: 'COMMIT_STATUS_UPDATE', repos: this.manager.getRepoMetas(), status: stashStatus });
         this.postChangelistsUpdate(stashStatus);
+        break;
+      }
+
+      case 'COMMIT_PICK_GITMOJI': {
+        // The emoji guide of gitmoji.dev; the setting says whether the emoji or its code goes in
+        const asCode = this.getPanelConfig().gitmoji === 'code';
+        const picked = await vscode.window.showQuickPick(
+          gitmojis.map(g => ({ label: `${g.emoji}  ${g.code}`, description: g.description, gitmoji: asCode ? g.code : g.emoji })),
+          { placeHolder: vscode.l10n.t('Start the commit message with a gitmoji'), matchOnDescription: true },
+        );
+        if (picked) this.post({ type: 'COMMIT_GITMOJI_PICKED', gitmoji: picked.gitmoji });
         break;
       }
 

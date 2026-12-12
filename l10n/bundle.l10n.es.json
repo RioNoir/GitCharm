@@ -1985,5 +1985,9 @@
   "Blame in the status bar": "Blame en la barra de estado",
   "GitCharm Blame": "Blame de GitCharm",
   "Commit message in the status bar": "Mensaje del commit en la barra de estado",
-  "Only the staged changes will be committed. Click to commit the whole file.": "Solo se harán commit de los cambios preparados (staged). Haz clic para hacer commit del archivo completo."
+  "Only the staged changes will be committed. Click to commit the whole file.": "Solo se harán commit de los cambios preparados (staged). Haz clic para hacer commit del archivo completo.",
+  "Off": "Desactivado",
+  "Emoji (🐛)": "Emoji (🐛)",
+  "Code (:bug:)": "Código (:bug:)",
+  "Start the commit message with a gitmoji": "Empezar el mensaje de commit con un gitmoji"
 }
