@@ -8,6 +8,7 @@ import { getVsCodeApi, notifyHostReady } from '../shared/vscodeApi';
 import { AiExplainFab } from '../shared/AiExplainFab';
 import type { CommitNode, HostToCommitFullDetailMsg, HostToLogMsg, IconThemeData } from '../../host/types/messages';
 import type { RepoMeta } from '../shared/types';
+import { showMessage } from '../shared/gitmojiDisplay';
 
 interface FileEntry { path: string; status: string; added?: number; removed?: number; oldPath?: string }
 
@@ -66,7 +67,7 @@ function App() {
       <div style={styles.toolbar}>
         <Codicon name="git-commit" style={{ opacity: 0.6, fontSize: '14px' }} />
         <span style={styles.toolbarHash}>{commit.shortHash}</span>
-        <span style={styles.toolbarMessage}>{commit.message}</span>
+        <span style={styles.toolbarMessage}>{showMessage(commit.message)}</span>
       </div>
       {aiEnabled && repoId && (
         <AiExplainFab modelLabel={aiModelLabel} onClick={() => handleExplain(repoId, commit.hash)} />

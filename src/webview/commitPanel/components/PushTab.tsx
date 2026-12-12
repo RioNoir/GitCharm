@@ -11,6 +11,7 @@ import { AuthorAvatar } from '../../shared/AuthorAvatar';
 import { useCommitStore } from '../store/commitStore';
 import * as l10n from '@vscode/l10n';
 import { plural } from '../../shared/l10n';
+import { showMessage } from '../../shared/gitmojiDisplay';
 
 interface Props {
   repos: RepoStatus[];
@@ -318,7 +319,7 @@ function CommitRow({ commit, repoId, isHead, isSelected, suppressBorder, onOpenI
     >
       <div style={styles.commitInfo}>
         <span style={styles.commitMessage}>
-          <span style={styles.commitHash}>{commit.shortHash}</span> {commit.message.split('\n')[0]}
+          <span style={styles.commitHash}>{commit.shortHash}</span> {showMessage(commit.message.split('\n')[0])}
         </span>
         <span style={styles.commitMeta}>
           <AuthorAvatar authorName={commit.author} authorEmail={commit.authorEmail} size={16} repoId={repoId} />

@@ -351,7 +351,7 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
           }).catch(() => { /* icon theme optional */ });
         }
       }
-      if (e.affectsConfiguration('gitcharm.commitPanel')) {
+      if (e.affectsConfiguration('gitcharm.commitPanel') || e.affectsConfiguration('gitcharm.gitmoji')) {
         this.broadcastCommit({ type: 'COMMIT_PANEL_CONFIG', config: this.getPanelConfig() });
         this.badgeController?.refresh();
       }

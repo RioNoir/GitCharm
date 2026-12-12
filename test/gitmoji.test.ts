@@ -1,10 +1,12 @@
-// Unit tests for the gitmojis in the commit message (#158): inserting one, from the Gitmoji button or the `:` completion.
+// Unit tests for gitmojis (#158): inserting one in the commit message, from the Gitmoji button or the `:`
+// completion, and showing the codes of commit messages as emoji.
 //
 //   npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gitmojis } from 'gitmojis';
 import { filterGitmojis, gitmojiQueryAt, insertGitmojiAt } from '../src/webview/commitPanel/gitmoji.ts';
+import { displayGitmojis } from '../src/host/utils/gitmojiText.ts';
 
 test('a colon at the start of the message or of a word starts a code', () => {
   assert.deepEqual(gitmojiQueryAt(':', 1), { start: 0, query: '' });
@@ -61,4 +63,18 @@ test('the button inserts at the cursor, with spaces so it does not stick to the 
   assert.deepEqual(insertGitmojiAt('Fix the login', 4, 7, ':bug:'), { message: 'Fix :bug: login', caret: 10 });
   // On a new line
   assert.deepEqual(insertGitmojiAt('Title\n', 6, 6, '🐛'), { message: 'Title\n🐛 ', caret: 9 });
+});
+
+test('with Emoji, the gitmoji codes of a commit message are shown as their emoji', () => {
+  assert.equal(displayGitmojis(':bug: Fix login', 'emoji'), '🐛 Fix login');
+  assert.equal(displayGitmojis('feat: :sparkles: search\n\n:memo: docs too', 'emoji'), 'feat: ✨ search\n\n📝 docs too');
+  for (const g of gitmojis) assert.equal(displayGitmojis(g.code, 'emoji'), g.emoji, g.code);
+});
+
+test('other :words:, and every message in the other modes, are shown as written', () => {
+  assert.equal(displayGitmojis(':not_a_gitmoji: Fix', 'emoji'), ':not_a_gitmoji: Fix');
+  assert.equal(displayGitmojis('Time 10:30:45', 'emoji'), 'Time 10:30:45');
+  assert.equal(displayGitmojis(':bug: Fix', 'code'), ':bug: Fix');
+  assert.equal(displayGitmojis(':bug: Fix', 'off'), ':bug: Fix');
+  assert.equal(displayGitmojis('🐛 Fix', 'code'), '🐛 Fix');
 });

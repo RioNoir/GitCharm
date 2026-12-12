@@ -1561,13 +1561,13 @@
             "default": false,
             "description": "%config.commitPanel.keepCommitMessage.description%"
           },
-          "gitcharm.commitPanel.gitmoji": {
+          "gitcharm.gitmoji": {
             "order": 59,
             "type": "string",
             "enum": ["off", "emoji", "code"],
-            "enumDescriptions": ["%config.commitPanel.gitmoji.off%", "%config.commitPanel.gitmoji.emoji%", "%config.commitPanel.gitmoji.code%"],
+            "enumDescriptions": ["%config.gitmoji.off%", "%config.gitmoji.emoji%", "%config.gitmoji.code%"],
             "default": "off",
-            "description": "%config.commitPanel.gitmoji.description%"
+            "description": "%config.gitmoji.description%"
           },
           "gitcharm.dateFormat": {
             "order": 60,

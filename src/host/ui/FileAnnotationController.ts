@@ -4,6 +4,7 @@ import { WorkspaceGitManager } from '../git/WorkspaceGitManager';
 import { GitLogPanelProvider } from '../panels/GitLogPanelProvider';
 import { displayWidth } from '../utils/displayWidth';
 import { getSystemLocale } from '../utils/systemLocale';
+import { displayCommitMessage } from '../utils/gitmojiSetting';
 
 const GHOST_MAX_SUMMARY_LEN = 72;
 const CONTEXT_KEY = 'gitcharm.annotationsVisible';
@@ -361,7 +362,7 @@ export class FileAnnotationController implements vscode.Disposable {
         // Without the message the item stays short; the tooltip still has it.
         const showMessage = vscode.workspace.getConfiguration(CONFIG_SECTION).get<boolean>(STATUS_BAR_BLAME_SHOW_MESSAGE, true);
         const label = `${blameLine.author} (${formatRelativeDate(blameLine.date)})`;
-        const text = showMessage ? `${label} · ${truncate(blameLine.summary, STATUS_BAR_MAX_SUMMARY_LEN)}` : label;
+        const text = showMessage ? `${label} · ${truncate(displayCommitMessage(blameLine.summary), STATUS_BAR_MAX_SUMMARY_LEN)}` : label;
         this.statusBarItem.text = `$(git-commit) ${escapeCodicons(text)}`;
         this.statusBarItem.tooltip = this.buildHoverMessage(blameLine, repo.repoId);
         this.statusBarItem.command = {
@@ -463,7 +464,7 @@ export class FileAnnotationController implements vscode.Disposable {
         return;
       }
 
-      const summary = truncate(blameLine.summary, GHOST_MAX_SUMMARY_LEN);
+      const summary = truncate(displayCommitMessage(blameLine.summary), GHOST_MAX_SUMMARY_LEN);
       const text = `${blameLine.author}, ${formatRelativeDate(blameLine.date)} · ${summary}`;
       const endOfLine = editor.document.lineAt(cursor.line).text.length;
       const range = new vscode.Range(cursor.line, endOfLine, cursor.line, endOfLine);
@@ -660,7 +661,7 @@ export class FileAnnotationController implements vscode.Disposable {
       `$(git-commit) \`${line.hash.slice(0, 8)}\`\n\n` +
       `---\n\n` +
       `$(account) **${escapeMarkdown(line.author)}** &nbsp;·&nbsp; $(calendar) ${formatDateFull(line.date)}\n\n` +
-      `${escapeMarkdown(line.summary)}\n\n` +
+      `${escapeMarkdown(displayCommitMessage(line.summary))}\n\n` +
       `---\n\n` +
       `[$(history) ${vscode.l10n.t('Open in Log Panel')}](${commandUri})`
     );

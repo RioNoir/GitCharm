@@ -49,11 +49,11 @@ async function migrateAvatarSettings(globalState: vscode.Memento): Promise<void>
   await globalState.update(MIGRATED_KEY, true);
 }
 
-/** Webviews read the avatar and date settings from their HTML, so a later change only takes effect on reload. */
+/** Webviews read the avatar, date and gitmoji settings from their HTML, so a later change only takes effect on reload. */
 let suppressAvatarReloadPrompt = false;
 function watchAvatarSetting(): vscode.Disposable {
   return vscode.workspace.onDidChangeConfiguration(async e => {
-    if (!e.affectsConfiguration('gitcharm.avatars') && !e.affectsConfiguration('gitcharm.dateFormat')) return;
+    if (!e.affectsConfiguration('gitcharm.avatars') && !e.affectsConfiguration('gitcharm.dateFormat') && !e.affectsConfiguration('gitcharm.gitmoji')) return;
     avatarResolver.clear();
     if (suppressAvatarReloadPrompt) { suppressAvatarReloadPrompt = false; return; }
     const RELOAD = vscode.l10n.t('Reload Window');

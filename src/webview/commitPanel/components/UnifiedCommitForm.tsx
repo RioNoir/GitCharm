@@ -56,9 +56,9 @@ interface Props {
   insertRequest?: { id: number; text: string; asGitmoji?: boolean } | null;
   /** Called once `insertRequest` is applied, so a remount (the form lives on the Changes tab) doesn't insert it again. */
   onInsertHandled?: () => void;
-  /** Shows the Gitmoji button (gitcharm.commitPanel.gitmoji isn't off), which asks the host for the list. */
+  /** Shows the Gitmoji button (gitcharm.gitmoji isn't off), which asks the host for the list. */
   onPickGitmoji?: () => void;
-  /** gitcharm.commitPanel.gitmoji when not off: typing `:` lists the gitmojis, inserting the emoji or its code. */
+  /** gitcharm.gitmoji when not off: typing `:` lists the gitmojis, inserting the emoji or its code. */
   gitmojiMode?: 'emoji' | 'code';
 }
 

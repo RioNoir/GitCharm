@@ -13,6 +13,7 @@ import * as l10n from '@vscode/l10n';
 import { dateLocale } from '../../shared/l10n';
 import { interpolateNodes } from './interpolateNodes';
 import { ForgeAvatarImg } from '../../shared/ForgeAvatarImg';
+import { showMessage } from '../../shared/gitmojiDisplay';
 
 interface Props {
   comments: PullRequestComment[];
@@ -234,7 +235,7 @@ function CommitRow({ commit, onOpen }: { commit: PullRequestCommit; onOpen: () =
       </span>
       <ForgeAvatarImg url={commit.authorAvatarUrl} alt={commit.authorName} title={commit.authorName} style={css.commitAvatarImg} fallback={<span style={{ ...css.commitAvatarFallback, background: avatarColor(commit.authorName) }} title={commit.authorName}>{initials(commit.authorName)}</span>} />
       <span style={css.commitAuthor}>{commit.authorName}</span>
-      <span style={css.commitLink}>{commit.message.split('\n')[0]}</span>
+      <span style={css.commitLink}>{showMessage(commit.message.split('\n')[0])}</span>
       <span style={css.commitSha}>{commit.shortSha}</span>
       <span style={css.commitDate} title={new Date(commit.authoredAt).toLocaleString(dateLocale)}>
         {formatRelativeTime(commit.authoredAt)}
@@ -364,9 +365,9 @@ function EventTarget({ event, onOpenReference, onOpenCommitReference }: {
   }
   if (commit) {
     return (
-      <button className="icon-btn" style={css.eventTarget} disabled={!onOpenCommitReference} onClick={() => onOpenCommitReference?.(commit)} title={commit.message ?? commit.sha}>
+      <button className="icon-btn" style={css.eventTarget} disabled={!onOpenCommitReference} onClick={() => onOpenCommitReference?.(commit)} title={commit.message ? showMessage(commit.message) : commit.sha}>
         <span style={{ ...css.eventTargetTitle, fontFamily: 'var(--vscode-editor-font-family, monospace)', fontSize: '11px' }}>
-          {commit.message ?? (commit.sameRepo ? '' : commit.repoFullName)}
+          {commit.message ? showMessage(commit.message) : (commit.sameRepo ? '' : commit.repoFullName)}
         </span>
         <span style={css.commitSha}>{commit.shortSha}</span>
       </button>

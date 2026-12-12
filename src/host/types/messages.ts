@@ -18,6 +18,7 @@ import type {
   PullRequestStateFilter, PullRequestSummary, PullRequestUser, ReviewEvent, SubmitReviewInput, TimelineCommitReference, TimelineReference,
 } from '../pullRequests/types';
 import type { AgentId, AgentStatus } from '../mcp/installers';
+import type { GitmojiMode } from '../utils/gitmojiText';
 
 /** The Commit Panel's commit actions — gitcharm.defaultCommitAction picks the main button's. */
 export type CommitAction = 'commit' | 'commitAndPush' | 'commitPushAndOpenPullRequest';
@@ -159,7 +160,7 @@ export interface CommitPanelConfig {
   /** Leave the commit message in the box after a commit, to reuse it (#109). */
   keepCommitMessage: boolean;
   /** The Gitmoji button next to the commit message, and whether it inserts the emoji or its `:code:` (#158). */
-  gitmoji: 'off' | 'emoji' | 'code';
+  gitmoji: GitmojiMode;
 }
 
 export type HostToCommitMsg =
