@@ -2,7 +2,7 @@
 
 All notable changes to GitCharm are documented in this file.
 
-## Unreleased
+## v0.12.0
 
 ### ✨ New Features
 - Pulling with uncommitted changes works as in JetBrains IDEs: Update Project, Sync and Pull stash the changes to tracked files first and put them back afterwards, so a rebase pull no longer fails with "cannot rebase: You have unstaged changes". If putting them back conflicts with the incoming changes, the conflicts are marked in the files and the changes are also kept in the stash. On by default; **Stash local changes on pull** in GitCharm's Sync settings (`gitcharm.pullAutoStash`), closes [#161](https://github.com/RioNoir/GitCharm/issues/161) by [@KaKi87](https://github.com/KaKi87)
@@ -14,6 +14,11 @@ All notable changes to GitCharm are documented in this file.
 - A file with only some of its changes staged, as after staging one change from VS Code's Source Control or the editor gutter, shows as partially selected in the Commit Panel (Simplified and Changelists views), and committing it commits only the staged changes instead of the whole file. Ticking it includes the whole file; the AI commit message also describes only the staged part, closes [#157](https://github.com/RioNoir/GitCharm/issues/157) by [@KaKi87](https://github.com/KaKi87)
 - Moving the selection down with the keyboard past the bottom of the Log Panel keeps the selected commit in view at the bottom edge of the list, instead of scrolling past it and leaving it a page above the top edge, in [#159](https://github.com/RioNoir/GitCharm/pull/159) by [@schrodlm](https://github.com/schrodlm)
 - The Log Panel in a side bar keeps its compact layout when its section is wider than tall, as below the Commit Panel, instead of switching to the bottom panel's layout with the filters bar and the branch sidebar. A bottom panel narrower than 600px now gets the compact layout too, in [#159](https://github.com/RioNoir/GitCharm/pull/159) by [@schrodlm](https://github.com/schrodlm)
+- Pulling a remote branch into the current one with merge, from the branch menu, no longer fails with "You have divergent branches" when both have new commits: git 2.33 and later need the strategy spelled out, which GitCharm now does
+
+### 🔧 Other
+- Dependencies updated to releases at least a week old, within their current major versions apart from the argument parser simple-git 4.1 requires (`@simple-git/argv-parser` 3): simple-git to 4.1, the Tiptap editor of pull requests and issues to 3.35.1, DOMPurify to 3.5.1, marked to 18.4, TanStack Virtual and the Material icon theme, plus the development tooling (Vite, ESLint, typescript-eslint, concurrently). simple-git 4.1 warns about git settings outside its known-safe list: the one GitCharm passes for submodules is now declared, so it keeps working when simple-git starts refusing them
+- Security advisories fixed in the development tooling: cross-spawn (critical) and minimatch
 
 ## v0.10.1
 
