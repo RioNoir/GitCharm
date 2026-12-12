@@ -1435,7 +1435,10 @@ function App() {
           .map(r => ({ repoId: r.repoId, paths: r.stagedFiles.map(f => f.path), stagedOnly: true }))
       : currentRepos
           .filter(r => freshState.repoSelections[r.repoId] !== false)
-          .map(r => ({ repoId: r.repoId, paths: freshState.getSelectedFilesForRepo(r.repoId), stagedOnly: false }));
+          .map(r => {
+            const paths = freshState.getSelectedFilesForRepo(r.repoId);
+            return { repoId: r.repoId, paths, stagedOnly: false, partialPaths: paths.filter(p => freshState.isFilePartial(r.repoId, p)) };
+          });
     setGeneratingMessage(true);
     messageBeforeGenerate.current = freshState.commitMessage;
     send({ type: 'COMMIT_GENERATE_MESSAGE', requestId: generateId(), repos: repos.filter(r => r.paths.length > 0) });
@@ -1542,8 +1545,10 @@ function App() {
         const selectedPaths = new Set(freshState.getSelectedFilesForRepo(repoId));
         const stagedPaths = new Set(r.stagedFiles.map(f => f.path));
         const unstagedPaths = new Set(r.unstagedFiles.map(f => f.path));
-        // Include partially-staged files so their unstaged changes are also committed.
-        const filesToStage = Array.from(selectedPaths).filter(p => !stagedPaths.has(p) || unstagedPaths.has(p));
+        // A partially staged file ticked whole has its unstaged changes staged too; one left
+        // partially selected is committed as staged.
+        const filesToStage = Array.from(selectedPaths).filter(p =>
+          (!stagedPaths.has(p) || unstagedPaths.has(p)) && !freshState.isFilePartial(repoId, p));
         const filesToUnstage = r.stagedFiles.map(f => f.path).filter(p => !selectedPaths.has(p));
         return { repoId, filesToStage, filesToUnstage };
       })

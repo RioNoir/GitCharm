@@ -1815,7 +1815,7 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
             for (const f of t.stagedOnly ? repo.stagedFiles : [...repo.stagedFiles, ...repo.unstagedFiles]) {
               if (wanted.has(f.path) && !byPath.has(f.path)) byPath.set(f.path, f);
             }
-            return byPath.size > 0 ? [{ repoId: repo.repoId, stagedOnly: t.stagedOnly, files: [...byPath.values()] }] : [];
+            return byPath.size > 0 ? [{ repoId: repo.repoId, stagedOnly: t.stagedOnly, partialPaths: new Set(t.partialPaths ?? []), files: [...byPath.values()] }] : [];
           });
           if (targets.length === 0) {
             void vscode.window.showWarningMessage(vscode.l10n.t('No files to commit: select or stage some changes to generate a commit message.'));
@@ -1832,7 +1832,13 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
 
             const fileLines = files.slice(0, 50).map(f => `${f.status[0].toUpperCase()} ${f.path}`);
             const svc = this.manager.getRepo(repo.repoId);
-            const diff = svc ? await svc.getCommitDiffForPaths(files.map(f => f.path), repo.stagedOnly, maxDiffChars) : '';
+            // Partially selected files are committed as staged, so only their staged changes count
+            const wholePaths = files.map(f => f.path).filter(p => !repo.partialPaths.has(p));
+            const partialPaths = files.map(f => f.path).filter(p => repo.partialPaths.has(p));
+            let diff = svc ? await svc.getCommitDiffForPaths(wholePaths, repo.stagedOnly, maxDiffChars) : '';
+            if (svc && partialPaths.length > 0 && diff.length < maxDiffChars) {
+              diff += await svc.getCommitDiffForPaths(partialPaths, true, maxDiffChars - diff.length);
+            }
 
             const block = [
               multiRepo ? `### Repository: ${repoName}` : '',

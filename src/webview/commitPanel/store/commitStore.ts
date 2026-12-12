@@ -8,12 +8,25 @@ export type ViewMode = 'flat' | 'tree';
 // fileSelections[repoId] = Set of file paths the user has checked
 export type FileSelections = Record<string, Set<string>>;
 
+/**
+ * A file is partially staged when only some of its changes are in the index (it shows up as
+ * both staged and unstaged), as after staging a single change from VS Code's Source Control
+ * or its gutter. Untracked and conflicted files never are.
+ */
+export function partiallyStagedPaths(repoStatus: RepoStatus): Set<string> {
+  const unstaged = new Set(repoStatus.unstagedFiles.filter(f => f.status !== 'untracked' && f.status !== 'conflicted').map(f => f.path));
+  return new Set(repoStatus.stagedFiles.filter(f => unstaged.has(f.path)).map(f => f.path));
+}
+
 export interface CommitState {
   status: WorkspaceStatus | null;
   repoMetas: RepoMeta[];
   iconTheme: IconThemeData | null;
   repoSelections: Record<string, boolean>;
   fileSelections: FileSelections;
+  // partialFiles[repoId] = selected files of which only the staged changes get committed:
+  // partially staged files the user hasn't asked to commit whole (simplified/changelists modes).
+  partialFiles: FileSelections;
   // Which repos are checked for a multi-repo push — separate from repoSelections (used for commit).
   pushSelections: Record<string, boolean>;
   seenFiles: Record<string, Set<string>>;
@@ -46,6 +59,7 @@ export interface CommitState {
   toggleFileSelection: (repoId: string, path: string) => void;
   setFileSelections: (repoId: string, paths: string[], selected: boolean) => void;
   isFileSelected: (repoId: string, path: string) => boolean;
+  isFilePartial: (repoId: string, path: string) => boolean;
   getSelectedFilesForRepo: (repoId: string) => string[];
   selectFile: (repoId: string, path: string) => void;
   setDiff: (diff: FileDiff | null) => void;
@@ -100,6 +114,7 @@ export const useCommitStore = create<CommitState>((set, get) => ({
   iconTheme: null,
   repoSelections: {},
   fileSelections: {},
+  partialFiles: {},
   pushSelections: {},
   seenFiles: {},
   collapsedKeys: new Set(),
@@ -126,11 +141,13 @@ export const useCommitStore = create<CommitState>((set, get) => ({
   setStatus: (repoMetas, status, iconTheme, defaultCommitAction, defaultSaveAction, hasWorkspaceFolder, aiEnabled, activeProfile) => {
     const prev = get().repoSelections;
     const prevFiles = get().fileSelections;
+    const prevPartial = get().partialFiles;
     const prevSeen = get().seenFiles;
     const prevCollapsed = get().collapsedKeys;
     const { changelists, changesViewMode } = get();
     const repoSelections: Record<string, boolean> = {};
     const fileSelections: FileSelections = {};
+    const partialFiles: FileSelections = {};
     const seenFiles: Record<string, Set<string>> = {};
     const collapsedKeys = new Set(prevCollapsed);
 
@@ -167,6 +184,26 @@ export const useCommitStore = create<CommitState>((set, get) => ({
           next.add(p);
         }
       }
+
+      // Only the staged part of a partially staged file is committed, until the user ticks it
+      // to commit it whole. A file just partially staged is selected that way, since staging a
+      // change says which part of it is wanted; one that stops being partially staged leaves
+      // the set, and is deselected if what was staged of it is gone (committed or unstaged).
+      const partial = new Set<string>();
+      if (changesViewMode === 'simplified' || changesViewMode === 'changelists') {
+        const nowPartial = partiallyStagedPaths(r);
+        const prevStatus = get().status?.repos.find(rs => rs.repoId === r.repoId);
+        const wasPartial = prevStatus ? partiallyStagedPaths(prevStatus) : new Set<string>();
+        const stagedNow = new Set(r.stagedFiles.map(f => f.path));
+        for (const p of nowPartial) {
+          if (!prevSeenSet || !wasPartial.has(p)) { partial.add(p); if (prevSeenSet) next.add(p); }
+          else if (prevPartial[r.repoId]?.has(p)) partial.add(p);
+        }
+        for (const p of prevPartial[r.repoId] ?? []) {
+          if (!nowPartial.has(p) && !stagedNow.has(p)) next.delete(p);
+        }
+      }
+      partialFiles[r.repoId] = partial;
       fileSelections[r.repoId] = next;
       seenFiles[r.repoId] = new Set(currentPaths);
 
@@ -181,7 +218,7 @@ export const useCommitStore = create<CommitState>((set, get) => ({
         }
       }
     }
-    set({ repoMetas, status, repoSelections, fileSelections, seenFiles, collapsedKeys, ...(iconTheme !== undefined ? { iconTheme } : {}), ...(defaultCommitAction !== undefined ? { defaultCommitAction } : {}), ...(defaultSaveAction !== undefined ? { defaultSaveAction } : {}), ...(hasWorkspaceFolder !== undefined ? { hasWorkspaceFolder } : {}), ...(aiEnabled !== undefined ? { aiEnabled } : {}), ...(activeProfile !== undefined ? { activeProfile } : {}) });
+    set({ repoMetas, status, repoSelections, fileSelections, partialFiles, seenFiles, collapsedKeys, ...(iconTheme !== undefined ? { iconTheme } : {}), ...(defaultCommitAction !== undefined ? { defaultCommitAction } : {}), ...(defaultSaveAction !== undefined ? { defaultSaveAction } : {}), ...(hasWorkspaceFolder !== undefined ? { hasWorkspaceFolder } : {}), ...(aiEnabled !== undefined ? { aiEnabled } : {}), ...(activeProfile !== undefined ? { activeProfile } : {}) });
   },
 
   setRepoSelection: (repoId, selected) =>
@@ -195,6 +232,15 @@ export const useCommitStore = create<CommitState>((set, get) => ({
 
   toggleFileSelection: (repoId, path) =>
     set(s => {
+      // Ticking a partially selected file includes it whole
+      if (s.partialFiles[repoId]?.has(path) && s.fileSelections[repoId]?.has(path)) {
+        const partial = new Set(s.partialFiles[repoId]);
+        partial.delete(path);
+        const selected = new Set(s.fileSelections[repoId] ?? []);
+        selected.add(path);
+        if (s.changesViewMode === 'simplified' || s.changesViewMode === 'changelists') savePersistedSelection(s.changesViewMode, repoId, selected);
+        return { fileSelections: { ...s.fileSelections, [repoId]: selected }, partialFiles: { ...s.partialFiles, [repoId]: partial } };
+      }
       const prev = new Set(s.fileSelections[repoId] ?? []);
       if (prev.has(path)) prev.delete(path);
       else prev.add(path);
@@ -215,6 +261,9 @@ export const useCommitStore = create<CommitState>((set, get) => ({
 
   isFileSelected: (repoId, path) =>
     get().fileSelections[repoId]?.has(path) ?? false,
+
+  isFilePartial: (repoId, path) =>
+    (get().fileSelections[repoId]?.has(path) ?? false) && (get().partialFiles[repoId]?.has(path) ?? false),
 
   getSelectedFilesForRepo: (repoId) =>
     Array.from(get().fileSelections[repoId] ?? []),

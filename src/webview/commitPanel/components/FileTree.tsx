@@ -119,9 +119,10 @@ function collectFiles(node: TreeDir): FileStatus[] {
 
 // ── Checkbox ───────────────────────────────────────────────────────────────
 
-function Checkbox({ checked, indeterminate, onChange, onClick }: {
+function Checkbox({ checked, indeterminate, title, onChange, onClick }: {
   checked: boolean;
   indeterminate?: boolean;
+  title?: string;
   onChange: () => void;
   onClick?: (e: React.MouseEvent) => void;
 }) {
@@ -130,7 +131,7 @@ function Checkbox({ checked, indeterminate, onChange, onClick }: {
     if (ref.current) ref.current.indeterminate = indeterminate ?? false;
   }, [indeterminate]);
   return (
-    <input ref={ref} type="checkbox" checked={checked}
+    <input ref={ref} type="checkbox" checked={checked} title={title}
       onChange={onChange} onClick={onClick} style={styles.checkbox} />
   );
 }
@@ -217,6 +218,8 @@ function FileRow({ file, depth = 0, ...shared }: { file: FileStatus; depth?: num
   const isCtxActive = !isSelected && ctxFile?.repoId === file.repoId && ctxFile.path === file.path;
   const isMultiSelected = multiSelectedFiles?.some(f => f.repoId === file.repoId && f.path === file.path) ?? false;
   const checked = isFileSelected(repoId, file.path);
+  // Only the staged changes of a partially staged file get committed, until it's ticked whole
+  const partial = useCommitStore(s => s.isFilePartial(repoId, file.path));
   const color = STATUS_COLORS[file.status] ?? 'var(--vscode-foreground)';
   const letter = STATUS_LETTERS[file.status] ?? 'M';
   const fileName = file.path.split('/').pop() ?? file.path;
@@ -254,6 +257,8 @@ function FileRow({ file, depth = 0, ...shared }: { file: FileStatus; depth?: num
       <TreeGuideLines depth={depth} offset={basePad + GUIDE_ICON_CENTER} step={LEVEL_PAD} />
       <Checkbox
         checked={checked}
+        indeterminate={partial}
+        title={partial ? l10n.t('Only the staged changes will be committed. Click to commit the whole file.') : undefined}
         onChange={() => onToggleFile(repoId, file.path)}
         onClick={(e) => e.stopPropagation()}
       />
