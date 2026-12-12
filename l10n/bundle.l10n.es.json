@@ -1998,5 +1998,9 @@
   "Merge conflicts": "Conflictos de merge",
   "{0}: 1 file has conflicts.": "{0}: 1 archivo tiene conflictos.",
   "{0}: {1} files have conflicts.": "{0}: {1} archivos tienen conflictos.",
-  "Choose a file to resolve": "Elige un archivo para resolver"
+  "Choose a file to resolve": "Elige un archivo para resolver",
+  "Pull stashes local changes and restores them": "El pull guarda los cambios locales en un stash y los restaura",
+  "Pull stops on local changes": "El pull se detiene si hay cambios locales",
+  "Stash local changes on pull": "Guardar cambios locales en un stash al hacer pull",
+  "Updated, but your local changes conflict with the incoming ones: resolve the conflicts in the marked files. Your changes are also kept in the stash.": "Actualizado, pero tus cambios locales entran en conflicto con los entrantes: resuelve los conflictos en los archivos marcados. Tus cambios también se conservan en el stash."
 }

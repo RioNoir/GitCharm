@@ -567,6 +567,7 @@ function SyncPreview({ get }: PreviewProps) {
   const fetch = get<boolean>('fetchOnStartup');
   const refresh = get<number>('autoRefreshInterval');
   const autoFetch = get<number>('autoFetchInterval');
+  const autoStash = get<boolean>('pullAutoStash');
   // 0–1: fetching; then a pause before starting over.
   const step = useLoop(5, 900, 4);
   const fetching = fetch && step < 2;
@@ -581,6 +582,7 @@ function SyncPreview({ get }: PreviewProps) {
           <Codicon name={autoFetch > 0 ? 'cloud-download' : 'circle-slash'} />
           {autoFetch > 0 ? l10n.t('Fetch every {0} min', autoFetch) : l10n.t('No periodic fetch')}
         </div>
+        <div className="pv-timeline-step"><Codicon name={autoStash ? 'git-stash' : 'circle-slash'} /> {autoStash ? l10n.t('Pull stashes local changes and restores them') : l10n.t('Pull stops on local changes')}</div>
         <div className="pv-timeline-step"><Codicon name="sync" /> {refresh > 0 ? l10n.t('Refresh every {0}s', refresh) : l10n.t('Refresh when files change')}</div>
       </div>
     </div>

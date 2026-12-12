@@ -1998,5 +1998,9 @@
   "Merge conflicts": "合并冲突",
   "{0}: 1 file has conflicts.": "{0}: 1 个文件有冲突。",
   "{0}: {1} files have conflicts.": "{0}: {1} 个文件有冲突。",
-  "Choose a file to resolve": "选择要解决的文件"
+  "Choose a file to resolve": "选择要解决的文件",
+  "Pull stashes local changes and restores them": "拉取时将本地更改存入 stash 并恢复",
+  "Pull stops on local changes": "有本地更改时拉取会停止",
+  "Stash local changes on pull": "拉取时将本地更改存入 stash",
+  "Updated, but your local changes conflict with the incoming ones: resolve the conflicts in the marked files. Your changes are also kept in the stash.": "已更新，但你的本地更改与传入的更改冲突：请解决已标记文件中的冲突。你的更改也保留在 stash 中。"
 }

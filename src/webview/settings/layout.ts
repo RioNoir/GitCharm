@@ -62,7 +62,7 @@ export function getCategories(): CategoryDef[] {
       id: 'sync', group: workflow, icon: 'sync', preview: 'sync',
       label: l10n.t('Sync'),
       description: l10n.t('When GitCharm fetches from the remotes, how it pulls, and when it refreshes its views.'),
-      keys: ['fetchOnStartup', 'autoFetchInterval', 'fetchPrune', 'pullMode', 'autoRefreshInterval'],
+      keys: ['fetchOnStartup', 'autoFetchInterval', 'fetchPrune', 'pullMode', 'pullAutoStash', 'autoRefreshInterval'],
     },
     {
       id: 'safety', group: workflow, icon: 'shield',
@@ -199,6 +199,7 @@ export function settingLabel(key: string): string {
     case 'autoFetchInterval': return l10n.t('Periodic fetch (minutes)');
     case 'fetchPrune': return l10n.t('Prune on fetch');
     case 'pullMode': return l10n.t('Pull mode');
+    case 'pullAutoStash': return l10n.t('Stash local changes on pull');
     case 'dateFormat': return l10n.t('Date format');
     case 'statusBar.showBranch': return l10n.t('Branch in the status bar');
     case 'statusBar.showProfile': return l10n.t('Git profile in the status bar');
