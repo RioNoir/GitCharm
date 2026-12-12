@@ -8,7 +8,7 @@ import * as l10n from '@vscode/l10n';
 import { shortcut } from '../../shared/shortcut';
 import { plural } from '../../shared/l10n';
 import { isImeComposing } from '../../shared/ime';
-import { applyGitmojiPrefix } from '../gitmoji';
+import { insertGitmojiAt } from '../gitmoji';
 import { useGitmojiSuggest } from './GitmojiSuggest';
 
 interface Props {
@@ -52,7 +52,7 @@ interface Props {
   /** gitcharm.commitPanel.subjectMaxLength: a longer first line gets a warning; 0 turns it off. */
   subjectMaxLength?: number;
   /** Text to insert at the cursor (an issue reference) — `id` changes on every request, so repeats insert again.
-   *  `asGitmoji`: start the message with it instead, replacing the gitmoji it starts with. */
+   *  `asGitmoji`: a gitmoji, put at the cursor (or at the start, without one) with a space after it. */
   insertRequest?: { id: number; text: string; asGitmoji?: boolean } | null;
   /** Called once `insertRequest` is applied, so a remount (the form lives on the Changes tab) doesn't insert it again. */
   onInsertHandled?: () => void;
@@ -315,7 +315,8 @@ export function UnifiedCommitForm({
     let next: string;
     let pos: number;
     if (insertRequest.asGitmoji) {
-      ({ message: next, caret: pos } = applyGitmojiPrefix(message, text));
+      const at = caret && caret.end <= message.length ? caret : { start: 0, end: 0 };
+      ({ message: next, caret: pos } = insertGitmojiAt(message, at.start, at.end, text));
     } else if (caret && caret.end <= message.length) {
       const before = message.slice(0, caret.start);
       const after = message.slice(caret.end);
@@ -570,7 +571,7 @@ export function UnifiedCommitForm({
             style={{ ...styles.autopilotBtn(generatingMessage), top: aiEnabled ? '26px' : '4px' }}
             onClick={onPickGitmoji}
             disabled={generatingMessage}
-            title={l10n.t('Start the commit message with a gitmoji')}
+            title={l10n.t('Insert a gitmoji')}
           >
             <Codicon name="smiley" style={{ fontSize: '16px' }} />
           </button>

@@ -238,7 +238,7 @@
   "config.commitSignoff.description": "Jedem Commit eine Signed-off-by-Zeile hinzufügen (git commit --signoff).",
   "config.commitPanel.subjectMaxLength.description": "Warnen, wenn die erste Zeile der Commit-Nachricht länger als so viele Zeichen ist. 0 schaltet die Warnung aus.",
   "config.commitPanel.keepCommitMessage.description": "Die Commit-Nachricht nach dem Commit im Commit Panel behalten, um sie für den nächsten Commit wiederzuverwenden.",
-  "config.commitPanel.gitmoji.description": "Neben der Commit-Nachricht eine Gitmoji-Schaltfläche anzeigen, um sie mit einem Emoji aus dem Leitfaden von gitmoji.dev zu beginnen. Festlegen, ob das Emoji selbst oder sein Code eingefügt wird. Auch die Eingabe von : am Anfang der Nachricht oder eines Wortes listet sie auf.",
+  "config.commitPanel.gitmoji.description": "Neben der Commit-Nachricht eine Gitmoji-Schaltfläche anzeigen, um ein Emoji aus dem Leitfaden von gitmoji.dev an der Cursorposition einzufügen. Festlegen, ob das Emoji selbst oder sein Code eingefügt wird. Auch die Eingabe von : am Anfang der Nachricht oder eines Wortes listet sie auf.",
   "config.commitPanel.gitmoji.off": "Keine Gitmoji-Schaltfläche.",
   "config.commitPanel.gitmoji.emoji": "Das Emoji-Zeichen einfügen, z. B. 🐛.",
   "config.commitPanel.gitmoji.code": "Den Emoji-Code einfügen, z. B. :bug:.",

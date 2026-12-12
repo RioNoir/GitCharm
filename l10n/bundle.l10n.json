@@ -1065,7 +1065,7 @@
   "Manage Git profiles": "Manage Git profiles",
   "Generating commit message…": "Generating commit message…",
   "Generate commit message with AI (right-click for options)": "Generate commit message with AI (right-click for options)",
-  "Start the commit message with a gitmoji": "Start the commit message with a gitmoji",
+  "Insert a gitmoji": "Insert a gitmoji",
   "The first line is {0} characters long, over the {1} suggested.": "The first line is {0} characters long, over the {1} suggested.",
   "Cut": "Cut",
   "Copy": "Copy",

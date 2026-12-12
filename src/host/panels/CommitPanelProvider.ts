@@ -2559,7 +2559,7 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
         const asCode = this.getPanelConfig().gitmoji === 'code';
         const picked = await vscode.window.showQuickPick(
           gitmojis.map(g => ({ label: `${g.emoji}  ${g.code}`, description: g.description, gitmoji: asCode ? g.code : g.emoji })),
-          { placeHolder: vscode.l10n.t('Start the commit message with a gitmoji'), matchOnDescription: true },
+          { placeHolder: vscode.l10n.t('Insert a gitmoji'), matchOnDescription: true },
         );
         if (picked) this.post({ type: 'COMMIT_GITMOJI_PICKED', gitmoji: picked.gitmoji });
         break;

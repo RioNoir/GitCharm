@@ -238,7 +238,7 @@
   "config.commitSignoff.description": "为每个提交添加 Signed-off-by 行（git commit --signoff）。",
   "config.commitPanel.subjectMaxLength.description": "当提交消息的第一行超过这么多字符时发出警告。0 表示关闭警告。",
   "config.commitPanel.keepCommitMessage.description": "提交后在 Commit Panel 中保留提交消息，以便在下一次提交时重复使用。",
-  "config.commitPanel.gitmoji.description": "在提交消息旁显示 Gitmoji 按钮，用 gitmoji.dev 指南中的表情作为消息开头。可选择插入表情本身还是其代码。在消息或单词开头输入 : 也会列出它们。",
+  "config.commitPanel.gitmoji.description": "在提交消息旁显示 Gitmoji 按钮，在光标处插入 gitmoji.dev 指南中的表情。可选择插入表情本身还是其代码。在消息或单词开头输入 : 也会列出它们。",
   "config.commitPanel.gitmoji.off": "不显示 Gitmoji 按钮。",
   "config.commitPanel.gitmoji.emoji": "插入表情字符，例如 🐛。",
   "config.commitPanel.gitmoji.code": "插入表情代码，例如 :bug:。",

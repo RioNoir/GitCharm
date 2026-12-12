@@ -1989,5 +1989,5 @@
   "Off": "Aus",
   "Emoji (🐛)": "Emoji (🐛)",
   "Code (:bug:)": "Code (:bug:)",
-  "Start the commit message with a gitmoji": "Commit-Nachricht mit einem Gitmoji beginnen"
+  "Insert a gitmoji": "Gitmoji einfügen"
 }

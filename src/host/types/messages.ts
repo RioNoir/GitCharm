@@ -206,7 +206,7 @@ export type HostToCommitMsg =
   | { type: 'ISSUE_INVALIDATED' }
   /** Text to insert into the commit message at the cursor — e.g. an issue reference picked from the commit form. */
   | { type: 'COMMIT_INSERT_TEXT'; text: string }
-  /** The gitmoji picked from COMMIT_PICK_GITMOJI's list, to start the commit message with. */
+  /** The gitmoji picked from COMMIT_PICK_GITMOJI's list, to insert at the cursor in the commit message. */
   | { type: 'COMMIT_GITMOJI_PICKED'; gitmoji: string }
   | ({ type: 'COMMIT_VIEW_SORT_SETTINGS_UPDATE' } & ViewAndSortSettings)
   | { type: 'COMMIT_SWITCH_TAB'; tab: CommitPanelTabId }

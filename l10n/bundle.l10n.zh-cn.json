@@ -1989,5 +1989,5 @@
   "Off": "关闭",
   "Emoji (🐛)": "表情 (🐛)",
   "Code (:bug:)": "代码 (:bug:)",
-  "Start the commit message with a gitmoji": "以 gitmoji 开始提交消息"
+  "Insert a gitmoji": "插入 gitmoji"
 }

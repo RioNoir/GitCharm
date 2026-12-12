@@ -1,20 +1,3 @@
-/**
- * A gitmoji at the start of a commit message: an emoji (with its variation selectors, skin tones
- * and zero-width joiners, as in 🧑‍💻) or a `:code:`, and the spaces after it.
- */
-const LEADING_GITMOJI = /^\s*(?::[a-z0-9_+-]+:|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic})*)[ \t]*/u;
-
-/**
- * Starts `message` with `gitmoji`, replacing the gitmoji it already starts with, if any, so picking
- * another one swaps it rather than piling them up. Returns the new message and where the cursor
- * goes: just after the gitmoji and its space.
- */
-export function applyGitmojiPrefix(message: string, gitmoji: string): { message: string; caret: number } {
-  const rest = message.replace(LEADING_GITMOJI, '');
-  const prefix = `${gitmoji} `;
-  return { message: prefix + rest, caret: prefix.length };
-}
-
 /** A `:` typed at the start of the message or of a word, and the code typed after it, up to the cursor. */
 const TYPED_CODE = /(?:^|\s):([a-z0-9_+-]*)$/i;
 
@@ -50,11 +33,15 @@ export function filterGitmojis<T extends GitmojiLike>(list: readonly T[], query:
 }
 
 /**
- * Replaces the code typed from `start` to `caret` with `gitmoji` and a space (unless one follows
- * already). Returns the new message and the cursor, after that space.
+ * Puts `gitmoji` in place of the text from `start` to `end` (the code typed after `:`, the selection,
+ * or nothing at the cursor), with a space after it unless one follows already, and one before it when
+ * it would otherwise stick to a word. Returns the new message and the cursor, after the space.
  */
-export function insertGitmojiAt(text: string, start: number, caret: number, gitmoji: string): { message: string; caret: number } {
-  const after = text.slice(caret);
-  const space = after.startsWith(' ') ? '' : ' ';
-  return { message: text.slice(0, start) + gitmoji + space + after, caret: start + gitmoji.length + 1 };
+export function insertGitmojiAt(text: string, start: number, end: number, gitmoji: string): { message: string; caret: number } {
+  const before = text.slice(0, start);
+  const after = text.slice(end);
+  const lead = before && !/\s$/.test(before) ? ' ' : '';
+  const trail = after.startsWith(' ') ? '' : ' ';
+  const inserted = before + lead + gitmoji;
+  return { message: inserted + trail + after, caret: inserted.length + 1 };
 }
