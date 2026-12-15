@@ -2278,7 +2278,7 @@
   },
   "dependencies": {
     "@simple-git/argv-parser": "^3.0.0",
-    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-link": "^3.35.2",
     "@tiptap/extension-mention": "^3.35.1",
     "@tiptap/extension-placeholder": "^3.35.1",
     "@tiptap/extension-table": "^3.35.1",
