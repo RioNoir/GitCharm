@@ -11,6 +11,8 @@ import { isImeComposing } from '../../shared/ime';
 import { insertGitmojiAt } from '../gitmoji';
 import { useGitmojiSuggest } from './GitmojiSuggest';
 
+const COMMIT_CONTROL_FONT_SIZE = '13px';
+
 interface Props {
   message: string;
   repoStatuses: RepoStatus[];
@@ -20,7 +22,10 @@ interface Props {
    */
   syncRepoStatuses?: RepoStatus[];
   repoMetas: RepoMeta[];
-  amendFlags: Record<string, boolean>;
+  amendEnabled: boolean;
+  amend: boolean;
+  amendLoading: boolean;
+  amendNoEdit: boolean;
   loading: boolean;
   changesViewMode?: 'simplified' | 'changelists' | 'vscode';
   defaultCommitAction?: CommitAction;
@@ -29,7 +34,7 @@ interface Props {
   getSelectedFilesForRepo: (repoId: string) => string[];
   onDeselectRepo: (repoId: string) => void;
   onMessageChange: (msg: string) => void;
-  onAmendToggle: (repoId: string) => void;
+  onAmendToggle: () => void;
   onCommit: () => void;
   onCommitAndPush: () => void;
   /** Commit, push, then open the New Pull Request form on the pushed branch — one repository at a time. */
@@ -110,7 +115,7 @@ function DropdownButton({ enabled, icon, label, title, disabledTitle, variant, f
     color: fg,
     border: 'none',
     cursor: enabled ? 'pointer' : 'not-allowed',
-    fontSize: '13px',
+    fontSize: COMMIT_CONTROL_FONT_SIZE,
     fontFamily: 'var(--vscode-font-family)',
     userSelect: 'none',
     whiteSpace: 'nowrap',
@@ -227,7 +232,7 @@ function syncDropdownItems(
 }
 
 export function UnifiedCommitForm({
-  message, repoStatuses, syncRepoStatuses, repoMetas, amendFlags,
+  message, repoStatuses, syncRepoStatuses, repoMetas, amendEnabled, amend, amendLoading, amendNoEdit,
   loading, changesViewMode, defaultCommitAction = 'commit', defaultSaveAction = 'stash', vscodeSelectedRepos, getSelectedFilesForRepo, onDeselectRepo, onMessageChange, onAmendToggle, onCommit, onCommitAndPush, onCommitPushAndOpenPullRequest, onShelve, onStash,
   onSyncAction, onPullRepos, onPushRepos, onForcePushRepos,
   aiEnabled, onAutopilot, onAutopilotContextMenu, generatingMessage,
@@ -275,7 +280,7 @@ export function UnifiedCommitForm({
       : getSelectedFilesForRepo(r.repoId).length,
   })).filter(r => r.selectedCount > 0);
 
-  const canCommit = message.trim().length > 0 && commitTargets.length > 0 && !loading;
+  const canCommit = (amendNoEdit || message.trim().length > 0) && commitTargets.length > 0 && !loading && !amendLoading;
   const multiRepo = repoStatuses.length > 1;
 
   // With nothing to commit the primary button turns into the remote action the branch
@@ -293,10 +298,6 @@ export function UnifiedCommitForm({
   const rebasing = commitTargets.find(r => r.mergeRebaseState === 'rebase')
     ?? (commitTargets.length === 0 ? syncRepos.find(r => r.mergeRebaseState === 'rebase') : undefined);
 
-  const amendTarget = commitTargets.length === 1 ? commitTargets[0] : null;
-  const showAmend = amendTarget !== null && (amendTarget.branch.aheadBehind?.ahead ?? 0) > 0;
-  const amendRepoId = amendTarget?.repoId;
-  const amend = amendFlags[amendRepoId ?? ''] ?? false;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gitmojiSuggest = useGitmojiSuggest(textareaRef, gitmojiMode, onMessageChange);
@@ -499,18 +500,19 @@ export function UnifiedCommitForm({
         </div>
       )}
 
-      {/* Amend toggle — shown above textarea when a single repo is selected */}
-      {showAmend && (
-        <label style={styles.amendLabel} title={l10n.t('Modify the last commit instead of creating a new one. Rewrites history — avoid on shared branches.')}>
-          <input
-            type="checkbox"
-            checked={amend}
-            onChange={() => onAmendToggle(amendRepoId!)}
-            style={{ margin: '0 4px 0 0' }}
-          />
-          {l10n.t('Amend last commit')}
-        </label>
-      )}
+      <label
+        style={{ ...styles.amendLabel, cursor: amendEnabled ? 'pointer' : 'default', opacity: amendEnabled ? 1 : 0.5 }}
+        title={amendEnabled ? l10n.t('Modify the last commit instead of creating a new one. Rewrites history — avoid on shared branches.') : undefined}
+      >
+        <input
+          type="checkbox"
+          checked={amend}
+          disabled={!amendEnabled}
+          onChange={onAmendToggle}
+          style={{ margin: '0 4px 0 0' }}
+        />
+        {l10n.t('Amend last commit')}
+      </label>
 
       {/* Active Git profile */}
       {activeProfile && (
@@ -907,10 +909,8 @@ const styles = {
   amendLabel: {
     display: 'flex',
     alignItems: 'center',
-    fontSize: '11px',
-    cursor: 'pointer',
+    fontSize: COMMIT_CONTROL_FONT_SIZE,
     color: 'var(--vscode-foreground)',
-    opacity: 0.75,
     userSelect: 'none' as const,
   } as React.CSSProperties,
   profileBar: {

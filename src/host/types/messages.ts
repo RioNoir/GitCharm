@@ -171,7 +171,7 @@ export type HostToCommitMsg =
   | { type: 'COMMIT_OP_RESULT'; requestId: string; ok: boolean; output?: string; error?: string; succeededRepoIds?: string[] }
   | { type: 'COMMIT_BRANCHES_UPDATE'; repoId: string; branches: BranchInfo[] }
   | { type: 'COMMIT_REMOTES_RESULT'; requestId: string; remotes: string[]; error?: string }
-  | { type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT'; requestId: string; message: string; error?: string }
+  | { type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT'; requestId: string; headHash?: string; message: string; error?: string }
   | { type: 'COMMIT_GENERATE_MESSAGE_RESULT'; requestId: string; message?: string; error?: string }
   /** Text generated so far, while the AI is still writing — followed by exactly one COMMIT_GENERATE_MESSAGE_RESULT. */
   | { type: 'COMMIT_GENERATE_MESSAGE_PROGRESS'; requestId: string; message: string }
@@ -228,7 +228,7 @@ export type CommitToHostMsg =
   | { type: 'COMMIT_DO_COMMIT'; requestId: string; repoId: string; message: string; amend: boolean }
   | { type: 'COMMIT_DO_COMMIT_PUSH'; requestId: string; repoId: string; message: string; amend: boolean }
   /** `openPullRequest` (with `andPush`, one repo): the New Pull Request form opens on the pushed branch. */
-  | { type: 'COMMIT_DO_COMMIT_MULTI'; requestId: string; repos: Array<{ repoId: string; message: string; amend: boolean; filesToStage: string[]; filesToUnstage: string[] }>; andPush: boolean; openPullRequest?: boolean }
+  | { type: 'COMMIT_DO_COMMIT_MULTI'; requestId: string; repos: Array<{ repoId: string; message: string; amend?: { headHash: string; noEdit: boolean }; filesToStage: string[]; filesToUnstage: string[] }>; andPush: boolean; openPullRequest?: boolean }
   | { type: 'COMMIT_REBASE_ACTION'; requestId: string; repoId: string; action: 'continue' | 'skip' | 'abort' }
   | { type: 'COMMIT_PULL_ALL' }
   // rebase: omitted, the user picks merge or rebase, as in the branch menu's Pull…
