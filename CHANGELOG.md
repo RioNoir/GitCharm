@@ -2,6 +2,11 @@
 
 All notable changes to GitCharm are documented in this file.
 
+## Unreleased
+
+### 🐛 Bug Fixes
+- **Amend last commit** stays visible and is available when a single repository is selected and has a commit, including branches without an upstream and branches up to date with their upstream. Its label matches the Commit button text size, and the regular commit draft is preserved when the panel reloads during Amend.
+
 ## v0.12.0
 
 ### ✨ New Features
