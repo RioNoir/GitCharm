@@ -1162,6 +1162,10 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
 
       case 'COMMIT_DO_COMMIT_MULTI': {
         this.profileService?.trace(`COMMIT_DO_COMMIT_MULTI received repos=${msg.repos.map(r=>r.repoId).join(',')}`);
+        if (msg.repos.some(r => r.amend) && msg.repos.length !== 1) {
+          this.post({ type: 'COMMIT_OP_RESULT', requestId: msg.requestId, ok: false, error: vscode.l10n.t('Select one repository to amend.') });
+          return;
+        }
         // Check for missing remotes before pushing
         if (msg.andPush) {
           const noRemoteRepoIds: string[] = [];
@@ -1206,13 +1210,16 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
               const repo = this.manager.getRepo(r.repoId);
               if (!repo) { errors.push(vscode.l10n.t('{0}: not found', r.repoId)); continue; }
               try {
+                if (r.amend && await repo.readFullHash() !== r.amend.headHash) {
+                  throw new Error(vscode.l10n.t('HEAD changed. Select Amend last commit again.'));
+                }
                 // Stage/unstage according to user selection before committing
                 if (r.filesToUnstage.length > 0) await repo.unstageFiles(r.filesToUnstage);
                 if (r.filesToStage.length > 0) await repo.stageFiles(r.filesToStage);
                 const creds = await this.getCommitCredentials(repo.rootPath);
-                await repo.commit(r.message, r.amend, creds, s => this.profileService?.trace(s));
-                if (msg.andPush) await repo.push();
+                await repo.commit(r.message, !!r.amend, creds, s => this.profileService?.trace(s), r.amend);
                 succeededRepoIds.push(r.repoId);
+                if (msg.andPush) await repo.push();
               } catch (e: unknown) {
                 errors.push(`${r.repoId.split('/').pop()}: ${formatGitError(e)}`);
                 logError(`commit-multi:${r.repoId}`, formatGitError(e), getRawErrorDetail(e));
@@ -1356,8 +1363,8 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
         const repo = this.manager.getRepo(msg.repoId);
         if (!repo) { logWarn('last-commit-msg', 'Repo not found'); this.post({ type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT', requestId: msg.requestId, message: '', error: vscode.l10n.t('Repo not found') }); return; }
         try {
-          const message = await repo.getLastCommitMessage();
-          this.post({ type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT', requestId: msg.requestId, message });
+          const commit = await repo.getLastCommitMessage();
+          this.post({ type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT', requestId: msg.requestId, ...commit });
         } catch (e: unknown) {
           logError('last-commit-msg', formatGitError(e), getRawErrorDetail(e));
           this.post({ type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT', requestId: msg.requestId, message: '', error: formatGitError(e) });

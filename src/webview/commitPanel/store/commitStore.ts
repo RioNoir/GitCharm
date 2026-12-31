@@ -39,7 +39,7 @@ export interface CommitState {
   currentDiff: FileDiff | null;
   loadingDiff: boolean;
   commitMessage: string;
-  amendFlags: Record<string, boolean>;
+  amend: { repoId: string; headHash: string; requestId: string; originalMessage?: string; draft: string } | null;
   viewAndSort: ViewAndSortSettings;
   shelveCollapsedKeys: Set<string>;
   loading: boolean;
@@ -65,7 +65,7 @@ export interface CommitState {
   setDiff: (diff: FileDiff | null) => void;
   setLoadingDiff: (v: boolean) => void;
   setCommitMessage: (msg: string) => void;
-  setAmend: (repoId: string, v: boolean) => void;
+  setAmend: (amend: CommitState['amend']) => void;
   clearAmend: (repoId: string) => void;
   setViewAndSort: (partial: Partial<ViewAndSortSettings>) => void;
   isShelveCollapsed: (key: string) => boolean;
@@ -125,7 +125,7 @@ export const useCommitStore = create<CommitState>((set, get) => ({
   // Restored from workspaceState (host-side) after mount — survives a window reload,
   // the way VS Code's Source Control input does, without leaking across workspaces.
   commitMessage: '',
-  amendFlags: {},
+  amend: null,
   viewAndSort: DEFAULT_VIEW_AND_SORT_SETTINGS,
   shelveCollapsedKeys: new Set(),
   loading: false,
@@ -274,13 +274,11 @@ export const useCommitStore = create<CommitState>((set, get) => ({
   setDiff: (diff) => set({ currentDiff: diff, loadingDiff: false }),
   setLoadingDiff: (v) => set({ loadingDiff: v }),
   setCommitMessage: (msg) => set({ commitMessage: msg }),
-  setAmend: (repoId, v) => set(s => ({ amendFlags: { ...s.amendFlags, [repoId]: v } })),
-  clearAmend: (repoId) => set(s => {
-    if (!(repoId in s.amendFlags)) return s;
-    const next = { ...s.amendFlags };
-    delete next[repoId];
-    return { amendFlags: next };
-  }),
+  setAmend: amend => set({ amend }),
+  clearAmend: repoId => set(state => state.amend?.repoId === repoId
+    ? { amend: null, commitMessage: state.amend.draft }
+    : state),
+
   setViewAndSort: (partial) => set(s => ({ viewAndSort: { ...s.viewAndSort, ...partial } })),
   // shelveCollapsedKeys tracks *expanded* items — absence means collapsed (default)
   isShelveCollapsed: (key) => !get().shelveCollapsedKeys.has(key),

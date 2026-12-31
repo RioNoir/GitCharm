@@ -2002,5 +2002,8 @@
   "Pull stashes local changes and restores them": "Pull stasht lokale Änderungen und stellt sie wieder her",
   "Pull stops on local changes": "Pull stoppt bei lokalen Änderungen",
   "Stash local changes on pull": "Lokale Änderungen beim Pull stashen",
-  "Updated, but your local changes conflict with the incoming ones: resolve the conflicts in the marked files. Your changes are also kept in the stash.": "Aktualisiert, aber Ihre lokalen Änderungen stehen im Konflikt mit den eingehenden: Lösen Sie die Konflikte in den markierten Dateien. Ihre Änderungen bleiben außerdem im Stash."
+  "Updated, but your local changes conflict with the incoming ones: resolve the conflicts in the marked files. Your changes are also kept in the stash.": "Aktualisiert, aber Ihre lokalen Änderungen stehen im Konflikt mit den eingehenden: Lösen Sie die Konflikte in den markierten Dateien. Ihre Änderungen bleiben außerdem im Stash.",
+  "HEAD changed. Select Amend last commit again.": "HEAD wurde geändert. Wählen Sie „Letzten Commit ändern“ erneut aus.",
+  "Select one repository to amend.": "Wählen Sie ein Repository zum Ändern des letzten Commits aus.",
+  "No commit to amend.": "Kein Commit zum Ändern vorhanden."
 }

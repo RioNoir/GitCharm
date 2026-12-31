@@ -36,6 +36,7 @@ export interface RepoMeta {
 }
 
 export interface BranchInfo {
+  headHash?: string;
   repoId: string;
   name: string;
   fullName: string;
