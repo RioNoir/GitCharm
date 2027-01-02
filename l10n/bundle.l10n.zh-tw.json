@@ -325,7 +325,7 @@
   "Collapse all folders": "摺疊所有資料夾",
   "{0} to push, {1} to pull (total for branches in this folder)": "待推送 {0} 個，待拉取 {1} 個（此資料夾中分支的總計）",
   "Tag: {0} (current)": "標籤：{0}（目前）",
-  "Right-click for actions": "按右鍵以執行動作",
+  "Click to focus the tagged commit · Double-click to filter · Right-click for git actions": "按一下以聚焦標籤所在提交 · 按兩下以篩選 · 按右鍵以執行 Git 動作",
   "Checkout \"{0}\"": "簽出「{0}」",
   "Merge into current": "合併至目前分支",
   "Push to remote...": "推送至遠端…",

@@ -486,6 +486,8 @@ function App() {
 
   // ── Selected file (highlighted when diff is open or on right-click) ──────
   const [selectedFile, setSelectedFile] = useState<FileStatus | null>(null);
+  /** The row last clicked to preview its file. */
+  const previewedRowRef = useRef<HTMLElement | null>(null);
 
   // ── Context menus ─────────────────────────────────────────────────────────
   const [ctxFile, setCtxFile] = useState<{ repoId: string; path: string } | null>(null);
@@ -783,6 +785,13 @@ function App() {
           setCommitInsert({ id: Date.now(), text: msg.text });
           break;
 
+        case 'COMMIT_FOCUS_FILE_LIST':
+          // VS Code clears the webview's focused element when the focus leaves it. Something else
+          // focused since, such as the commit message, keeps the focus.
+          if (!document.activeElement || document.activeElement === document.body) {
+            previewedRowRef.current?.focus({ preventScroll: true });
+          }
+          break;
         case 'COMMIT_GITMOJI_PICKED':
           setCommitInsert({ id: Date.now(), text: msg.gitmoji, asGitmoji: true });
           break;
@@ -1020,11 +1029,19 @@ function App() {
   }, [send]);
 
   // ── Diff open ─────────────────────────────────────────────────────────────
-  const openDiff = useCallback((repoId: string, filePath: string) => {
+  const openDiff = useCallback((repoId: string, filePath: string, keepFocus = false) => {
     const repoStatus = store.status?.repos.find(r => r.repoId === repoId);
     const isStaged = repoStatus?.stagedFiles.some(f => f.path === filePath) ?? false;
-    send({ type: 'COMMIT_OPEN_DIFF', repoId, filePath, staged: isStaged });
+    send({ type: 'COMMIT_OPEN_DIFF', repoId, filePath, staged: isStaged, keepFocus });
   }, [store.status, send]);
+
+  // A click previews the file's diff and leaves the keyboard on the list, where Space ticks the
+  // file and the arrows move on; Enter goes to the diff. Conflicts open to be resolved there.
+  const selectFile = (file: FileStatus, focusEditor = false) => {
+    previewedRowRef.current = document.activeElement?.closest<HTMLElement>('[data-nav-row]') ?? null;
+    setSelectedFile(file);
+    openDiff(file.repoId, file.path, !focusEditor && file.status !== 'conflicted');
+  };
 
   const { hiddenRepoIds, hideReposWithoutChanges, repoSortMode } = store.viewAndSort;
   const allRepos = store.status?.repos ?? [];
@@ -1790,7 +1807,7 @@ function App() {
                 toggleCollapsed={store.toggleCollapsed}
                 hasExpandedDirs={store.hasExpandedDirs}
                 setDirsCollapsed={store.setDirsCollapsed}
-                onSelectFile={f => { setSelectedFile(f); openDiff(f.repoId, f.path); }}
+                onSelectFile={selectFile}
                 onContextMenu={(e, file, staged) => {
                   if (e.metaKey || e.ctrlKey) {
                     setMultiSelectedFiles(prev =>
@@ -1854,7 +1871,7 @@ function App() {
                 setDirsCollapsed={store.setDirsCollapsed}
                 onToggleFile={store.toggleFileSelection}
                 onSetFiles={store.setFileSelections}
-                onSelectFile={f => { setSelectedFile(f); openDiff(f.repoId, f.path); }}
+                onSelectFile={selectFile}
                 onContextMenu={(e, file) => {
                   if (e.metaKey || e.ctrlKey) {
                     setMultiSelectedFiles(prev =>
@@ -1945,7 +1962,7 @@ function App() {
                       setDirsCollapsed={store.setDirsCollapsed}
                       onToggleFile={store.toggleFileSelection}
                       onSetFiles={store.setFileSelections}
-                      onSelectFile={f => { setSelectedFile(f); openDiff(f.repoId, f.path); }}
+                      onSelectFile={selectFile}
                       onContextMenu={(e, file) => {
                         if (e.metaKey || e.ctrlKey) {
                           setMultiSelectedFiles(prev =>

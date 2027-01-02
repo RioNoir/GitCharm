@@ -930,7 +930,7 @@
   "Collapse all folders": "Collapse all folders",
   "{0} to push, {1} to pull (total for branches in this folder)": "{0} to push, {1} to pull (total for branches in this folder)",
   "Tag: {0} (current)": "Tag: {0} (current)",
-  "Right-click for actions": "Right-click for actions",
+  "Click to focus the tagged commit · Double-click to filter · Right-click for git actions": "Click to focus the tagged commit · Double-click to filter · Right-click for git actions",
   "Checkout \"{0}\"": "Checkout \"{0}\"",
   "Merge into current": "Merge into current",
   "Push to remote...": "Push to remote...",
