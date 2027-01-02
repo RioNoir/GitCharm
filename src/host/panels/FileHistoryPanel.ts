@@ -9,19 +9,21 @@ import { plural } from '../utils/plural';
 import { getSystemLocale } from '../utils/systemLocale';
 import { panelIcon } from '../utils/panelIcon';
 import { displayCommitMessage } from '../utils/gitmojiSetting';
+import type { FileHistoryEntry, LineRange } from '../git/fileHistory';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
+/** With `lines`, the history of those lines of the file, as they are in the working tree. */
 export async function openFileHistoryPanel(
   extensionUri: vscode.Uri,
   manager: WorkspaceGitManager,
   fileUri: vscode.Uri,
   logPanel?: GitLogPanelProvider,
+  lines?: LineRange,
 ): Promise<void> {
-  // Find the repo that owns this file
-  const metas = manager.getRepoMetas();
-  const meta = metas.find(m => fileUri.fsPath.startsWith(m.rootPath + path.sep) || fileUri.fsPath === m.rootPath)
-    ?? metas.find(m => fileUri.fsPath.startsWith(m.rootPath));
+  // The innermost repo: a submodule's file belongs to the submodule, not to the repo around it
+  const owner = manager.getServiceForFile(fileUri.fsPath);
+  const meta = owner && manager.getRepoMetas().find(m => m.id === owner.repoId);
   if (!meta) {
     logWarn('fileHistory', 'No git repository found for this file.');
     vscode.window.showErrorMessage(vscode.l10n.t('No git repository found for this file.'));
@@ -38,19 +40,32 @@ export async function openFileHistoryPanel(
   const relPath = path.relative(meta.rootPath, fileUri.fsPath).replace(/\\/g, '/');
   const fileName = path.basename(fileUri.fsPath);
 
-  let commits: Awaited<ReturnType<typeof repo.getFileHistory>> = [];
+  let commits: FileHistoryEntry[] = [];
   try {
-    commits = await repo.getFileHistory(relPath);
+    if (lines) {
+      const history = await repo.getLineHistory(relPath, lines);
+      if (!history) {
+        vscode.window.showInformationMessage(vscode.l10n.t('The selected lines have no history: they haven\'t been committed yet.'));
+        return;
+      }
+      commits = history.entries;
+    } else {
+      commits = await repo.getFileHistory(relPath);
+    }
   } catch (e: unknown) {
     showGitError(`fileHistory:${meta.name}`, e);
     return;
   }
 
+  const lineLabel = lines && (lines.start === lines.end
+    ? vscode.l10n.t('line {0}', lines.start)
+    : vscode.l10n.t('lines {0}–{1}', lines.start, lines.end));
+
   const nonce = generateNonce();
 
   const panel = vscode.window.createWebviewPanel(
     'gitcharmFileHistory',
-    vscode.l10n.t('History: {0}', fileName),
+    vscode.l10n.t('History: {0}', lineLabel ? `${fileName} (${lineLabel})` : fileName),
     vscode.ViewColumn.One,
     {
       enableScripts: true,
@@ -74,6 +89,7 @@ export async function openFileHistoryPanel(
   panel.webview.html = getHtml(nonce, csp, codiconUri, {
     fileName,
     relPath,
+    lineLabel,
     repoName: meta.name,
     repoId: meta.id,
     rootPath: meta.rootPath,
@@ -87,6 +103,7 @@ export async function openFileHistoryPanel(
     status?: string;
     currentPath?: string;
     oldPath?: string;
+    lines?: LineRange;
   }) => {
     if (msg.type === 'openDiff' && msg.hash && msg.currentPath) {
       try {
@@ -127,7 +144,11 @@ export async function openFileHistoryPanel(
           title    = `${displayName} (${shortHash})`;
         }
 
-        await vscode.commands.executeCommand('vscode.diff', leftUri, rightUri, title, { preview: true });
+        await vscode.commands.executeCommand('vscode.diff', leftUri, rightUri, title, {
+          preview: true,
+          // Bring the selection's lines into view, where that commit has them
+          ...(msg.lines ? { selection: new vscode.Range(msg.lines.start - 1, 0, msg.lines.end - 1, 0) } : {}),
+        });
       } catch (e: unknown) {
         showGitError(`fileHistory:diff:${meta.name}`, e);
       }
@@ -153,14 +174,12 @@ function escJson(v: unknown): string {
 interface PanelData {
   fileName: string;
   relPath: string;
+  /** The lines shown, when it's the history of a selection */
+  lineLabel?: string;
   repoName: string;
   repoId: string;
   rootPath: string;
-  commits: Array<{
-    hash: string; shortHash: string; message: string;
-    authorName: string; authorEmail: string; authorDate: string;
-    status: string; oldPath?: string;
-  }>;
+  commits: FileHistoryEntry[];
 }
 
 // Intl returns "today"/"yesterday" lowercase in most languages; the list shows them as labels.
@@ -215,6 +234,7 @@ function getHtml(nonce: string, csp: string, codiconUri: string, data: PanelData
       font-family: var(--vscode-editor-font-family, monospace);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
+    .toolbar-lines { font-size: 11px; flex-shrink: 0; }
     .toolbar-repo { font-size: 11px; opacity: 0.45; flex-shrink: 0; }
     .toolbar-count { font-size: 11px; opacity: 0.45; flex-shrink: 0; }
 
@@ -288,6 +308,7 @@ function getHtml(nonce: string, csp: string, codiconUri: string, data: PanelData
   <div class="toolbar">
     <span class="codicon codicon-history toolbar-icon"></span>
     <span class="toolbar-path" title="${escHtml(data.relPath)}">${escHtml(data.relPath)}</span>
+    ${data.lineLabel ? `<span class="toolbar-lines">${escHtml(data.lineLabel)}</span>` : ''}
     <span class="toolbar-repo">${escHtml(data.repoName)}</span>
     <span class="toolbar-count" id="commitCount">${escHtml(commitCount)}</span>
   </div>
@@ -301,7 +322,7 @@ function getHtml(nonce: string, csp: string, codiconUri: string, data: PanelData
     ` : ''}
   </div>
 
-  <script id="__data" type="application/json">${escJson({ commits: data.commits, relPath: data.relPath })}</script>
+  <script id="__data" type="application/json">${escJson({ commits: data.commits })}</script>
 
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
@@ -347,7 +368,7 @@ function getHtml(nonce: string, csp: string, codiconUri: string, data: PanelData
           '<div class="commit-row"' +
           ' data-hash="' + escAttr(c.hash) + '"' +
           ' data-status="' + escAttr(st) + '"' +
-          ' data-currentpath="' + escAttr(__d.relPath) + '"' +
+          ' data-currentpath="' + escAttr(c.path) + '"' +
           (c.oldPath ? ' data-oldpath="' + escAttr(c.oldPath) + '"' : '') +
           ' title="' + escAttr(c.message) + '">' +
           '<div class="status-badge status-' + escAttr(st) + '" title="' + escAttr(stLabel) + '">' + escText(st) + '</div>' +
@@ -387,6 +408,7 @@ function getHtml(nonce: string, csp: string, codiconUri: string, data: PanelData
         status: row.dataset.status,
         currentPath: row.dataset.currentpath,
         oldPath: row.dataset.oldpath || undefined,
+        lines: COMMITS.find(c => c.hash === row.dataset.hash)?.lines,
       });
     });
   </script>

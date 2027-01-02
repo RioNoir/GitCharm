@@ -33,6 +33,7 @@ export interface BranchInfo {
   upstream?: string;
   upstreamGone?: boolean;
   aheadBehind?: { ahead: number; behind: number };
+  headHash?: string;
   lastCommitHash?: string;
   lastCommitDate?: string;
   lastCommitDateRelative?: string;

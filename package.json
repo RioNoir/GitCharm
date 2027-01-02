@@ -2,7 +2,7 @@
   "name": "gitcharm",
   "displayName": "GitCharm",
   "description": "%extension.description%",
-  "version": "0.12.0",
+  "version": "0.14.0",
   "publisher": "RioNoir",
   "license": "GPL-3.0-only",
   "repository": {
@@ -563,6 +563,12 @@
       {
         "command": "gitcharm.showFileHistory",
         "title": "%command.showFileHistory.title%",
+        "category": "GitCharm",
+        "icon": "$(history)"
+      },
+      {
+        "command": "gitcharm.showSelectionHistory",
+        "title": "%command.showSelectionHistory.title%",
         "category": "GitCharm",
         "icon": "$(history)"
       },
@@ -1128,6 +1134,10 @@
           "when": "resourceScheme == file"
         },
         {
+          "command": "gitcharm.showSelectionHistory",
+          "when": "resourceScheme == file && editorIsOpen"
+        },
+        {
           "command": "gitcharm.compareWith",
           "when": "resourceScheme == file"
         },
@@ -1194,6 +1204,11 @@
         {
           "command": "gitcharm.showFileHistory",
           "when": "resourceScheme == file",
+          "group": "gitcharm@1"
+        },
+        {
+          "command": "gitcharm.showSelectionHistory",
+          "when": "resourceScheme == file && editorHasSelection",
           "group": "gitcharm@1"
         },
         {
@@ -1580,6 +1595,12 @@
             "enumDescriptions": ["%config.gitmoji.off%", "%config.gitmoji.emoji%", "%config.gitmoji.code%"],
             "default": "off",
             "description": "%config.gitmoji.description%"
+          },
+          "gitcharm.showGitmojiAsEmoji": {
+            "order": 59,
+            "type": "boolean",
+            "default": true,
+            "description": "%config.showGitmojiAsEmoji.description%"
           },
           "gitcharm.dateFormat": {
             "order": 60,
@@ -2277,52 +2298,52 @@
     "icons:build": "fantasticon --config scripts/icon-font.config.cjs"
   },
   "dependencies": {
-    "@simple-git/argv-parser": "^3.0.0",
-    "@tiptap/extension-link": "^3.35.1",
-    "@tiptap/extension-mention": "^3.35.1",
-    "@tiptap/extension-placeholder": "^3.35.1",
-    "@tiptap/extension-table": "^3.35.1",
-    "@tiptap/pm": "^3.35.1",
-    "@tiptap/react": "^3.35.1",
-    "@tiptap/starter-kit": "^3.35.1",
-    "@tiptap/suggestion": "^3.35.1",
+    "@simple-git/argv-parser": "^3.1.3",
+    "@tiptap/extension-link": "^3.35.3",
+    "@tiptap/extension-mention": "^3.35.3",
+    "@tiptap/extension-placeholder": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@tiptap/suggestion": "^3.35.3",
     "@vscode/l10n": "^0.0.18",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "gitmojis": "^3.15.0",
-    "marked": "^18.4.0",
+    "marked": "^18.4.4",
     "prismjs": "^1.30.0",
-    "simple-git": "^4.1.0",
+    "simple-git": "^4.3.0",
     "turndown": "^7.2.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tanstack/react-virtual": "^3.14.32",
+    "@tanstack/react-virtual": "^3.15.4",
     "@types/node": "^20.19.43",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/turndown": "^5.0.6",
     "@types/vscode": "~1.93.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vscode/codicons": "^0.0.45",
     "@vscode/l10n-dev": "^0.0.35",
     "@vscode/vsce": "^4.1.1",
     "concurrently": "^10.1.0",
     "esbuild": "^0.28.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "fantasticon": "^4.1.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "material-icon-theme": "^5.41.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.1",
-    "zustand": "^5.1.0"
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "zustand": "^5.1.1"
   },
   "optionalDependencies": {
     "@esbuild/darwin-arm64": "^0.28.1",
     "@esbuild/linux-arm64": "^0.28.1",
-    "@rollup/rollup-darwin-arm64": "^4.68.7"
+    "@rollup/rollup-darwin-arm64": "^4.71.1"
   },
   "overrides": {
     "esbuild": "^0.28.1",

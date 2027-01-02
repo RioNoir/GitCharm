@@ -3,6 +3,8 @@
 export interface TagInfo {
   name: string;
   hash: string;
+  /** The commit the tag points at; `hash` is the tag object's for an annotated tag. */
+  commitHash?: string;
   date: string;
   repoId: string;
 }
@@ -36,6 +38,7 @@ export interface RepoMeta {
 }
 
 export interface BranchInfo {
+  headHash?: string;
   repoId: string;
   name: string;
   fullName: string;

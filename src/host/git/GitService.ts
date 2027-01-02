@@ -19,9 +19,11 @@ import type { CompareCounts, CompareRange, RangeFileEntry, RebaseCommit, RebaseP
 import { buildRebaseTodo, shQuote } from './rebaseTodo';
 import { planDrop, planSquash, readSquashGroups, type Rewrite, type SquashGroup } from './historyRewrite';
 import { hasTrackedChanges, runWithAutostash } from './autostash';
+import { fileHistoryArgs, lineHistoryArgs, parseFileHistory, parseLineHistory, toCommittedLines, uncommittedDiffArgs, type FileHistoryEntry, type LineRange } from './fileHistory';
 import { compareRangeArgs, isSafeCompareRef } from './compareRange';
 import { effectiveRemoteUrl } from './remoteUrl';
 import { LOG_REF_NAMESPACES, logRevisionArgs } from './logRefs';
+import { parseTagList, TAG_LIST_ARGS, type TagRef } from './tags';
 import { foldCommitChanges, parseRawLogChanges } from './combinedChanges';
 import { parseDiff, detectLanguage } from './DiffParser';
 import { getOrOpenVscodeRepository, getVscodeRepository } from './VscodeGitApi';
@@ -269,9 +271,9 @@ export class GitService {
     return this.cachedByRefs('headHash', () => this.readFullHash(), fingerprint);
   }
 
-  private async readFullHash(): Promise<string | undefined> {
+  async readFullHash(): Promise<string | undefined> {
     try {
-      return (await this.git.raw(['rev-parse', 'HEAD'])).trim() || undefined;
+      return (await this.git.raw(['rev-parse', '--verify', 'HEAD^{commit}'])).trim() || undefined;
     } catch {
       return undefined;
     }
@@ -342,6 +344,7 @@ export class GitService {
         aheadBehind: (head?.upstream && head.ahead !== undefined && head.behind !== undefined)
           ? { ahead: head.ahead, behind: head.behind }
           : undefined,
+        headHash: head?.commit ?? await this.getFullHash(),
         detachedTag,
         detachedHash,
         detachedFullHash,
@@ -512,6 +515,7 @@ export class GitService {
         aheadBehind: (head?.upstream && head.ahead !== undefined && head.behind !== undefined)
           ? { ahead: head.ahead, behind: head.behind }
           : undefined,
+        headHash: head?.commit ?? await this.getFullHash(),
         detachedTag,
         detachedHash,
         detachedFullHash,
@@ -537,6 +541,7 @@ export class GitService {
       isRemote: false,
       upstream: status.tracking ?? undefined,
       aheadBehind: status.tracking ? { ahead: status.ahead, behind: status.behind } : undefined,
+      headHash: await this.getFullHash(fingerprint),
       detachedTag,
       detachedHash,
       detachedFullHash,
@@ -1023,46 +1028,19 @@ export class GitService {
     return files;
   }
 
-  async getFileHistory(filePath: string, limit = 2000): Promise<Array<{
-    hash: string; shortHash: string; message: string;
-    authorName: string; authorEmail: string; authorDate: string;
-    status: string; oldPath?: string;
-  }>> {
-    const args = [
-      'log', '--follow', `--max-count=${limit}`,
-      '--format=%H%x00%h%x00%an%x00%ae%x00%ai%x00%s',
-      '--name-status', '--diff-filter=ACDMRT', '--abbrev=8',
-      '--', filePath,
-    ];
-    const raw = await this.git.raw(args).catch(() => '');
-    const results: Array<{
-      hash: string; shortHash: string; message: string;
-      authorName: string; authorEmail: string; authorDate: string;
-      status: string; oldPath?: string;
-    }> = [];
-    let current: { hash: string; shortHash: string; message: string; authorName: string; authorEmail: string; authorDate: string } | null = null;
-    for (const line of raw.split('\n')) {
-      if (!line.trim()) continue;
-      if (line.includes('\x00')) {
-        const parts = line.split('\x00');
-        if (parts.length >= 6) {
-          current = { hash: parts[0], shortHash: parts[1], authorName: parts[2], authorEmail: parts[3], authorDate: parts[4], message: parts[5] };
-        }
-        continue;
-      }
-      if (current && /^[ACDMRT]/.test(line)) {
-        const cols = line.split('\t');
-        const statusCode = cols[0][0];
-        const isRename = (statusCode === 'R' || statusCode === 'C') && cols.length >= 3;
-        results.push({
-          ...current,
-          status: statusCode,
-          ...(isRename ? { oldPath: cols[1] } : {}),
-        });
-        current = null;
-      }
-    }
-    return results;
+  async getFileHistory(filePath: string, limit = 2000): Promise<FileHistoryEntry[]> {
+    return parseFileHistory(await this.git.raw(fileHistoryArgs(filePath, limit)).catch(() => ''));
+  }
+
+  /**
+   * The commits that changed some lines of a file, given as they are in the working tree, and
+   * those lines at HEAD. Null when no commit has them yet.
+   */
+  async getLineHistory(filePath: string, lines: LineRange, limit = 2000): Promise<{ entries: FileHistoryEntry[]; committed: LineRange } | null> {
+    if (!await this.gitObjectExists('HEAD', filePath)) return null;
+    const committed = toCommittedLines(await this.git.raw(uncommittedDiffArgs(filePath)), lines);
+    if (!committed) return null;
+    return { entries: parseLineHistory(await this.git.raw(lineHistoryArgs(filePath, committed, limit)), filePath), committed };
   }
 
   async gitObjectExists(ref: string, filePath: string): Promise<boolean> {
@@ -1464,15 +1442,21 @@ export class GitService {
       .catch(() => this.git.checkout(['--', filePath]));
   }
 
-  async commit(message: string, amend: boolean, credentials?: { gitName: string; gitEmail: string }, log?: (s: string) => void): Promise<string> {
+  async commit(message: string, amend: boolean, credentials?: { gitName: string; gitEmail: string }, log?: (s: string) => void, amendOptions?: { headHash: string; noEdit: boolean }): Promise<string> {
     log?.(`GitService.commit — credentials=${JSON.stringify(credentials)} amend=${amend}`);
     await guardProtectedBranch('commit', this.rootPath, await this.headBranchName());
     const signoff = vscode.workspace.getConfiguration('gitcharm').get<boolean>('commitSignoff', false);
-    if (credentials?.gitName && credentials?.gitEmail) {
+    if (amendOptions && await this.readFullHash() !== amendOptions.headHash) {
+      throw new Error(vscode.l10n.t('HEAD changed. Select Amend last commit again.'));
+    }
+    const noEdit = amend && amendOptions?.noEdit;
+    if (noEdit || (credentials?.gitName && credentials?.gitEmail)) {
+      const identityFlags = credentials?.gitName && credentials?.gitEmail
+        ? ['-c', `user.name=${credentials.gitName}`, '-c', `user.email=${credentials.gitEmail}`]
+        : [];
       const flags = [
-        '-c', `user.name=${credentials.gitName}`,
-        '-c', `user.email=${credentials.gitEmail}`,
-        'commit', '-m', message,
+        ...identityFlags,
+        'commit', ...(noEdit ? ['--no-edit'] : ['-m', message]),
         ...(amend ? ['--amend'] : []),
         ...(signoff ? ['--signoff'] : []),
       ];
@@ -2338,49 +2322,12 @@ export class GitService {
     return (await this.git.revparse(['--verify', ref])).trim();
   }
 
-  async getTags(): Promise<Array<{
-    name: string;
-    hash: string;
-    date: string;
-    dateRelative?: string;
-    message?: string;
-    author?: string;
-  }>> {
+  async getTags(): Promise<TagRef[]> {
     return this.cachedByRefs('tags', () => this.readTags());
   }
 
-  private async readTags(): Promise<Array<{
-    name: string;
-    hash: string;
-    date: string;
-    dateRelative?: string;
-    message?: string;
-    author?: string;
-  }>> {
-    // Use %(refname:strip=2) instead of %(refname:short) to always strip refs/tags/
-    // prefix — %(refname:short) may return "tags/<name>" when a branch with the
-    // same name exists, which causes display and matching issues.
-    // %(objectname:short) and %(creatordate) reflect the tag object itself for annotated
-    // tags; %(*authorname)/%(*contents:subject) fall back to the pointed-at commit for both
-    // annotated and lightweight tags (empty %(*...) fields when not applicable).
-    const out = await this.git.raw([
-      'tag', '--sort=-creatordate',
-      '--format=%(refname:strip=2)%09%(objectname:short)%09%(creatordate:iso)%09%(creatordate:relative)%09%(*authorname)%(authorname)%09%(*contents:subject)%(contents:subject)',
-    ]).catch(() => '');
-    return out.trim().split('\n').filter(Boolean).map(line => {
-      // Subject (the trailing field) may itself contain a literal tab — reassemble the
-      // remainder instead of a straight positional split so it isn't silently truncated.
-      const [name, hash, date, dateRelative, author, ...messageParts] = line.split('\t');
-      const message = messageParts.join('\t');
-      return {
-        name: name.trim(),
-        hash: hash.trim(),
-        date: date.trim(),
-        dateRelative: dateRelative?.trim() || undefined,
-        author: author?.trim() || undefined,
-        message: message?.trim() || undefined,
-      };
-    });
+  private async readTags(): Promise<TagRef[]> {
+    return parseTagList(await this.git.raw(TAG_LIST_ARGS).catch(() => ''));
   }
 
   async getTagsForCommit(hash: string): Promise<string[]> {
@@ -2494,15 +2441,12 @@ export class GitService {
     };
   }
 
-  async getLastCommitMessage(): Promise<string> {
-    const vsRepo = this.vsRepo();
-    if (vsRepo) {
-      try {
-        const commit = await vsRepo.getCommit('HEAD');
-        return commit.message;
-      } catch { /* */ }
-    }
-    return (await this.git.log(['-1', '--format=%s'])).latest?.message ?? '';
+  async getLastCommitMessage(): Promise<{ headHash: string; message: string }> {
+    const headHash = await this.readFullHash();
+    if (!headHash) throw new Error(vscode.l10n.t('No commit to amend.'));
+    // %B ends with a newline, which would show as an empty line in the commit message
+    const message = (await this.git.raw(['log', '-1', '--format=format:%B', headHash, '--'])).trimEnd();
+    return { headHash, message };
   }
 
   // ── Stash operations ──────────────────────────────────────────────────────
