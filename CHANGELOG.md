@@ -2,6 +2,14 @@
 
 All notable changes to GitCharm are documented in this file.
 
+## Unreleased
+
+### ✨ New Features
+- **Show History for Selection**, in the editor's context menu when something is selected and in the Command Palette, lists only the commits that changed the selected lines, as in JetBrains IDEs. They're followed through renames and through uncommitted changes around them, and clicking a commit opens its diff at those lines, closes [#175](https://github.com/RioNoir/GitCharm/issues/175) by [@KaKi87](https://github.com/KaKi87)
+
+### 🐛 Bug Fixes
+- File History opens the diffs of commits made before the file was renamed, which looked for it under its current name, and shows the history of a file in a submodule
+
 ## v0.12.0
 
 ### ✨ New Features

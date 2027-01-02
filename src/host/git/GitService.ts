@@ -19,6 +19,7 @@ import type { CompareCounts, CompareRange, RangeFileEntry, RebaseCommit, RebaseP
 import { buildRebaseTodo, shQuote } from './rebaseTodo';
 import { planDrop, planSquash, readSquashGroups, type Rewrite, type SquashGroup } from './historyRewrite';
 import { hasTrackedChanges, runWithAutostash } from './autostash';
+import { fileHistoryArgs, lineHistoryArgs, parseFileHistory, parseLineHistory, toCommittedLines, uncommittedDiffArgs, type FileHistoryEntry, type LineRange } from './fileHistory';
 import { compareRangeArgs, isSafeCompareRef } from './compareRange';
 import { effectiveRemoteUrl } from './remoteUrl';
 import { LOG_REF_NAMESPACES, logRevisionArgs } from './logRefs';
@@ -1023,46 +1024,19 @@ export class GitService {
     return files;
   }
 
-  async getFileHistory(filePath: string, limit = 2000): Promise<Array<{
-    hash: string; shortHash: string; message: string;
-    authorName: string; authorEmail: string; authorDate: string;
-    status: string; oldPath?: string;
-  }>> {
-    const args = [
-      'log', '--follow', `--max-count=${limit}`,
-      '--format=%H%x00%h%x00%an%x00%ae%x00%ai%x00%s',
-      '--name-status', '--diff-filter=ACDMRT', '--abbrev=8',
-      '--', filePath,
-    ];
-    const raw = await this.git.raw(args).catch(() => '');
-    const results: Array<{
-      hash: string; shortHash: string; message: string;
-      authorName: string; authorEmail: string; authorDate: string;
-      status: string; oldPath?: string;
-    }> = [];
-    let current: { hash: string; shortHash: string; message: string; authorName: string; authorEmail: string; authorDate: string } | null = null;
-    for (const line of raw.split('\n')) {
-      if (!line.trim()) continue;
-      if (line.includes('\x00')) {
-        const parts = line.split('\x00');
-        if (parts.length >= 6) {
-          current = { hash: parts[0], shortHash: parts[1], authorName: parts[2], authorEmail: parts[3], authorDate: parts[4], message: parts[5] };
-        }
-        continue;
-      }
-      if (current && /^[ACDMRT]/.test(line)) {
-        const cols = line.split('\t');
-        const statusCode = cols[0][0];
-        const isRename = (statusCode === 'R' || statusCode === 'C') && cols.length >= 3;
-        results.push({
-          ...current,
-          status: statusCode,
-          ...(isRename ? { oldPath: cols[1] } : {}),
-        });
-        current = null;
-      }
-    }
-    return results;
+  async getFileHistory(filePath: string, limit = 2000): Promise<FileHistoryEntry[]> {
+    return parseFileHistory(await this.git.raw(fileHistoryArgs(filePath, limit)).catch(() => ''));
+  }
+
+  /**
+   * The commits that changed some lines of a file, given as they are in the working tree, and
+   * those lines at HEAD. Null when no commit has them yet.
+   */
+  async getLineHistory(filePath: string, lines: LineRange, limit = 2000): Promise<{ entries: FileHistoryEntry[]; committed: LineRange } | null> {
+    if (!await this.gitObjectExists('HEAD', filePath)) return null;
+    const committed = toCommittedLines(await this.git.raw(uncommittedDiffArgs(filePath)), lines);
+    if (!committed) return null;
+    return { entries: parseLineHistory(await this.git.raw(lineHistoryArgs(filePath, committed, limit)), filePath), committed };
   }
 
   async gitObjectExists(ref: string, filePath: string): Promise<boolean> {

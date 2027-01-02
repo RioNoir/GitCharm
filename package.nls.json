@@ -78,6 +78,7 @@
   "command.logShowBranchSidebar.title": "Show Branch Sidebar",
   "command.setGitLogDefaultLocation.title": "Set Default Log Location",
   "command.showFileHistory.title": "Show File History",
+  "command.showSelectionHistory.title": "Show History for Selection",
   "command.compareWith.title": "Compare with...",
   "color.statusBarPullForeground.description": "Status bar text color when incoming commits are available (pull needed)",
   "color.statusBarPushForeground.description": "Status bar text color when there are unpushed commits or the branch is not on remote",
