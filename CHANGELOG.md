@@ -2,6 +2,11 @@
 
 All notable changes to GitCharm are documented in this file.
 
+## Unreleased
+
+### ✨ New Features
+- Gitmoji codes in commit messages show as their emoji (`:bug:` as 🐛) in the Log Panel, the Commit Panel, pull requests, file history and blame whatever the Gitmoji button inserts, also with the button off. Until now only inserting emojis turned this on, so whoever writes the codes saw them raw. **Show codes as emoji** in GitCharm's Gitmoji settings (`gitcharm.showGitmojiAsEmoji`, on by default) shows messages as written again, closes [#167](https://github.com/RioNoir/GitCharm/issues/167) by [@KaKi87](https://github.com/KaKi87)
+
 ## v0.12.0
 
 ### ✨ New Features

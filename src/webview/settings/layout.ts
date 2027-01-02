@@ -142,7 +142,7 @@ export function getCategories(): CategoryDef[] {
       id: 'gitmoji', group: integrations, icon: 'smiley', preview: 'gitmoji',
       label: 'Gitmoji',
       description: l10n.t('Emojis from the gitmoji.dev guide in commit messages: a button and : completion to insert them, and their codes shown as emoji.'),
-      keys: ['gitmoji'],
+      keys: ['gitmoji', 'showGitmojiAsEmoji'],
     },
     {
       id: 'discovery', group: advanced, icon: 'search', preview: 'discovery',
@@ -191,6 +191,7 @@ export function settingLabel(key: string): string {
     case 'commitPanel.subjectMaxLength': return l10n.t('Commit title length');
     case 'commitPanel.keepCommitMessage': return l10n.t('Keep commit message');
     case 'gitmoji': return 'Gitmoji';
+    case 'showGitmojiAsEmoji': return l10n.t('Show codes as emoji');
     case 'protectedBranches': return l10n.t('Protected branches');
     case 'confirm.discardChanges': return l10n.t('Confirm discarding changes');
     case 'confirm.dropStashesAndShelves': return l10n.t('Confirm dropping stashes and shelves');
