@@ -78,6 +78,7 @@
   "command.logShowBranchSidebar.title": "Afficher la barre latérale des branches",
   "command.setGitLogDefaultLocation.title": "Définir l'emplacement par défaut du Log",
   "command.showFileHistory.title": "Afficher l'historique du fichier",
+  "command.showSelectionHistory.title": "Afficher l'historique de la sélection",
   "command.compareWith.title": "Comparer avec…",
   "color.statusBarPullForeground.description": "Couleur du texte de la barre d'état lorsque des commits entrants sont disponibles (pull nécessaire)",
   "color.statusBarPushForeground.description": "Couleur du texte de la barre d'état lorsqu'il y a des commits non poussés ou que la branche n'est pas sur le remote",

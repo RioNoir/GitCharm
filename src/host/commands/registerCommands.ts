@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { configuredPullMode } from '../git/GitService';
 import type { PullMode } from '../git/GitService';
 import { CommitPanelProvider } from '../panels/CommitPanelProvider';
@@ -8,6 +9,7 @@ import { FileAnnotationController } from '../ui/FileAnnotationController';
 import { ProfileStatusBar } from '../ui/ProfileStatusBar';
 import { WorkspaceGitManager } from '../git/WorkspaceGitManager';
 import { openFileHistoryPanel } from '../panels/FileHistoryPanel';
+import { selectedLines } from '../git/fileHistory';
 import { SettingsPanel } from '../panels/SettingsPanel';
 import { compareWithCommand } from '../panels/CompareWithCommand';
 import { hasConflictMarkers } from '../git/ConflictParser';
@@ -806,6 +808,32 @@ export function registerCommands(
         return;
       }
       await openFileHistoryPanel(extensionUri, manager, fileUri, logPanel);
+    }),
+
+    vscode.commands.registerCommand('gitcharm.showSelectionHistory', async () => {
+      if (!manager || !extensionUri) return;
+      const editor = vscode.window.activeTextEditor;
+      if (!editor || editor.document.uri.scheme !== 'file') {
+        vscode.window.showInformationMessage(vscode.l10n.t('Open a file to view its history.'));
+        return;
+      }
+      const { document, selection } = editor;
+      // Git reads the file from disk: with unsaved changes its line numbers could be others
+      if (document.isDirty) {
+        const save = vscode.l10n.t('Save');
+        const picked = await vscode.window.showInformationMessage(
+          vscode.l10n.t('Save {0} to see the history of the selected lines.', path.basename(document.fileName)), save);
+        if (picked !== save || !await document.save()) return;
+      }
+      const lines = selectedLines(
+        { startLine: selection.start.line, endLine: selection.end.line, endCharacter: selection.end.character },
+        { lineCount: document.lineCount, lastLineEmpty: document.lineAt(document.lineCount - 1).text === '' },
+      );
+      if (!lines) {
+        vscode.window.showInformationMessage(vscode.l10n.t('The file is empty.'));
+        return;
+      }
+      await openFileHistoryPanel(extensionUri, manager, document.uri, logPanel, lines);
     }),
 
     // ── Compare With ────────────────────────────────────────────────────────────

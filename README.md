@@ -175,6 +175,7 @@ Some of the most useful commands:
 | `GitCharm: Push All` / `Sync All (Pull + Push)` | Pushes, or pulls then pushes, every repository. |
 | `GitCharm: Interactive Rebase...` | Rebases the current branch interactively. |
 | `GitCharm: Show File History` | Shows the Git history of the active file. |
+| `GitCharm: Show History for Selection` | Shows the commits that changed the lines selected in the active file. |
 | `GitCharm: Compare with...` | Diffs a file or folder against a branch, tag, or commit. |
 | `GitCharm: Toggle Git Annotations` | Shows or hides inline blame in the active editor. |
 | `GitCharm: Resolve Conflicts with AI` | Resolves the conflicts of the active file with AI. |

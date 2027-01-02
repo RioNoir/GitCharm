@@ -567,6 +567,12 @@
         "icon": "$(history)"
       },
       {
+        "command": "gitcharm.showSelectionHistory",
+        "title": "%command.showSelectionHistory.title%",
+        "category": "GitCharm",
+        "icon": "$(history)"
+      },
+      {
         "command": "gitcharm.compareWith",
         "title": "%command.compareWith.title%",
         "category": "GitCharm",
@@ -1128,6 +1134,10 @@
           "when": "resourceScheme == file"
         },
         {
+          "command": "gitcharm.showSelectionHistory",
+          "when": "resourceScheme == file && editorIsOpen"
+        },
+        {
           "command": "gitcharm.compareWith",
           "when": "resourceScheme == file"
         },
@@ -1194,6 +1204,11 @@
         {
           "command": "gitcharm.showFileHistory",
           "when": "resourceScheme == file",
+          "group": "gitcharm@1"
+        },
+        {
+          "command": "gitcharm.showSelectionHistory",
+          "when": "resourceScheme == file && editorHasSelection",
           "group": "gitcharm@1"
         },
         {
