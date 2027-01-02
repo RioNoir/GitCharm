@@ -243,12 +243,16 @@ jobs:
           mkdir -p dist
           gh release download "${RELEASE_TAG}" --pattern '*.vsix' --dir dist --clobber
 
-      - name: Publish to Open VSX Registry
-        run: npx ovsx publish dist/*.vsix
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-
+      # The two marketplaces don't depend on each other: one being down doesn't hold back the other.
+      # Neither accepts the same version twice, so a re-run skips the one that already has it.
       - name: Publish to VS Code Marketplace
-        run: npx vsce publish --packagePath dist/*.vsix
+        id: marketplace
+        run: npx vsce publish --packagePath dist/*.vsix --skip-duplicate
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
+
+      - name: Publish to Open VSX Registry
+        if: ${{ !cancelled() && steps.marketplace.conclusion != 'skipped' }}
+        run: npx ovsx publish dist/*.vsix --skip-duplicate
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
