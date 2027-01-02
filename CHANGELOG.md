@@ -2,7 +2,7 @@
 
 All notable changes to GitCharm are documented in this file.
 
-## Unreleased
+## v0.14.0
 
 ### ✨ New Features
 - **Show History for Selection**, in the editor's context menu when something is selected and in the Command Palette, lists only the commits that changed the selected lines, as in JetBrains IDEs. They're followed through renames and through uncommitted changes around them, and clicking a commit opens its diff at those lines, closes [#175](https://github.com/RioNoir/GitCharm/issues/175) by [@KaKi87](https://github.com/KaKi87)
