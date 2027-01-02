@@ -325,7 +325,7 @@
   "Collapse all folders": "Contraer todas las carpetas",
   "{0} to push, {1} to pull (total for branches in this folder)": "{0} para push, {1} para pull (total de las ramas de esta carpeta)",
   "Tag: {0} (current)": "Etiqueta: {0} (actual)",
-  "Right-click for actions": "Clic derecho para ver las acciones",
+  "Click to focus the tagged commit · Double-click to filter · Right-click for git actions": "Clic para ir al commit de la etiqueta · Doble clic para filtrar · Clic derecho para acciones de git",
   "Checkout \"{0}\"": "Hacer checkout de \"{0}\"",
   "Merge into current": "Fusionar en la rama actual",
   "Push to remote...": "Hacer push al remoto…",
