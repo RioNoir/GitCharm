@@ -247,6 +247,8 @@ export type CommitToHostMsg =
   | { type: 'COMMIT_DISCARD_ALL'; requestId: string; repoId: string }
   /** `keepFocus`: the diff opens as a preview and the keyboard stays on the file list, as in VS Code's own views. */
   | { type: 'COMMIT_OPEN_DIFF'; repoId: string; filePath: string; staged: boolean; keepFocus?: boolean }
+  /** The diff took the focus after it had come back to the file list: bring it back again. */
+  | { type: 'COMMIT_RETAKE_FOCUS' }
   | { type: 'COMMIT_SHOW_DIFF_TAB'; repoId: string; filePath: string }
   | { type: 'COMMIT_OPEN_FILE'; repoId: string; filePath: string }
   | { type: 'COMMIT_DELETE_FILE'; requestId: string; repoId: string; filePath: string }

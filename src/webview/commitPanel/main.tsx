@@ -523,6 +523,9 @@ function App() {
   const [selectedFile, setSelectedFile] = useState<FileStatus | null>(null);
   /** The row last clicked to preview its file. */
   const previewedRowRef = useRef<HTMLElement | null>(null);
+  /** When the focus last came back from a preview, and how many more times to ask for it if it's lost at once. */
+  const focusReturnedAtRef = useRef(-Infinity);
+  const focusRetriesRef = useRef(0);
 
   // ── Context menus ─────────────────────────────────────────────────────────
   const [ctxFile, setCtxFile] = useState<{ repoId: string; path: string } | null>(null);
@@ -845,6 +848,7 @@ function App() {
           if (!document.activeElement || document.activeElement === document.body) {
             previewedRowRef.current?.focus({ preventScroll: true });
           }
+          focusReturnedAtRef.current = performance.now();
           break;
         case 'COMMIT_GITMOJI_PICKED':
           setCommitInsert({ id: Date.now(), text: msg.gitmoji, asGitmoji: true });
@@ -873,9 +877,20 @@ function App() {
           break;
       }
     };
+    // The diff can take the focus just after it came back here, as its editor finishes loading:
+    // too soon to be a click in it, so ask for the focus again, a few times at most.
+    const onBlur = () => {
+      if (performance.now() - focusReturnedAtRef.current > 200 || focusRetriesRef.current <= 0) return;
+      focusRetriesRef.current--;
+      send({ type: 'COMMIT_RETAKE_FOCUS' });
+    };
     window.addEventListener('message', handler);
+    window.addEventListener('blur', onBlur);
     send({ type: 'COMMIT_REQUEST_STATUS' });
-    return () => window.removeEventListener('message', handler);
+    return () => {
+      window.removeEventListener('message', handler);
+      window.removeEventListener('blur', onBlur);
+    };
   }, []);
 
   // ── Shelve callbacks ──────────────────────────────────────────────────────
@@ -1093,6 +1108,7 @@ function App() {
   // file and the arrows move on; Enter goes to the diff. Conflicts open to be resolved there.
   const selectFile = (file: FileStatus, focusEditor = false) => {
     previewedRowRef.current = document.activeElement?.closest<HTMLElement>('[data-nav-row]') ?? null;
+    focusRetriesRef.current = focusEditor ? 0 : 3;
     setSelectedFile(file);
     openDiff(file.repoId, file.path, !focusEditor && file.status !== 'conflicted');
   };

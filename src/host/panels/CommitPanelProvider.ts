@@ -1600,6 +1600,13 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
         break;
       }
 
+      case 'COMMIT_RETAKE_FOCUS':
+        if (this.view && webview === this.view.webview) {
+          this.view.show(false);
+          this.post({ type: 'COMMIT_FOCUS_FILE_LIST' });
+        }
+        break;
+
       case 'COMMIT_SHOW_DIFF_TAB': {
         const repo = this.manager.getRepo(msg.repoId);
         if (!repo) return;
