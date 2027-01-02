@@ -165,8 +165,8 @@ function FileRow<F extends GenericTreeFile>({ file, depth, basePad, noSpacer = f
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      // No caller reads the mouse event's fields (all take just the file), so a keyboard
-      // event stands in fine for the shared (file, e) signature.
+      // Callers read at most the modifier keys and `key` (Enter or Space) of the event, so a
+      // keyboard event stands in fine for the shared (file, e) signature.
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenFile(file, e as unknown as React.MouseEvent); } }}
       title={file.path}
     >

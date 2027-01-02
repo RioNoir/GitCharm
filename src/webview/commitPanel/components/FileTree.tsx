@@ -15,7 +15,8 @@ interface Props {
   files: FileStatus[];
   iconTheme?: IconThemeData | null;
   selectedFile: { repoId: string; path: string } | null;
-  onSelect: (file: FileStatus) => void;
+  /** `focusEditor`: move the keyboard to the diff that opens, rather than keep it on the list. */
+  onSelect: (file: FileStatus, focusEditor?: boolean) => void;
   onToggleFile: (repoId: string, path: string) => void;
   onSetFiles: (repoId: string, paths: string[], selected: boolean) => void;
   isFileSelected: (repoId: string, path: string) => boolean;
@@ -248,8 +249,8 @@ function FileRow({ file, depth = 0, ...shared }: { file: FileStatus; depth?: num
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      onKeyDown={isSubmodule ? undefined : (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); onSelect(file); }
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !isSubmodule) { e.preventDefault(); onSelect(file, true); }
         else if (e.key === ' ') { e.preventDefault(); onToggleFile(repoId, file.path); }
       }}
       title={file.path}
