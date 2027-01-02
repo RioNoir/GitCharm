@@ -169,6 +169,8 @@ export type HostToCommitMsg =
   | { type: 'COMMIT_PERSISTED_MESSAGE_RESULT'; message: string }
   | { type: 'COMMIT_DIFF_RESULT'; requestId: string; diff: FileDiff | null; error?: string }
   | { type: 'COMMIT_OP_RESULT'; requestId: string; ok: boolean; output?: string; error?: string; succeededRepoIds?: string[] }
+  /** The panel has the focus back after COMMIT_OPEN_DIFF with `keepFocus`: put it on the file's row again. */
+  | { type: 'COMMIT_FOCUS_FILE_LIST' }
   | { type: 'COMMIT_BRANCHES_UPDATE'; repoId: string; branches: BranchInfo[] }
   | { type: 'COMMIT_REMOTES_RESULT'; requestId: string; remotes: string[]; error?: string }
   | { type: 'COMMIT_LAST_COMMIT_MESSAGE_RESULT'; requestId: string; message: string; error?: string }
@@ -243,7 +245,10 @@ export type CommitToHostMsg =
   | { type: 'COMMIT_DISCARD_FILE'; requestId: string; repoId: string; path: string }
   | { type: 'COMMIT_DISCARD_FILES'; requestId: string; files: Array<{ repoId: string; path: string }> }
   | { type: 'COMMIT_DISCARD_ALL'; requestId: string; repoId: string }
-  | { type: 'COMMIT_OPEN_DIFF'; repoId: string; filePath: string; staged: boolean }
+  /** `keepFocus`: the diff opens as a preview and the keyboard stays on the file list, as in VS Code's own views. */
+  | { type: 'COMMIT_OPEN_DIFF'; repoId: string; filePath: string; staged: boolean; keepFocus?: boolean }
+  /** The diff took the focus after it had come back to the file list: bring it back again. */
+  | { type: 'COMMIT_RETAKE_FOCUS' }
   | { type: 'COMMIT_SHOW_DIFF_TAB'; repoId: string; filePath: string }
   | { type: 'COMMIT_OPEN_FILE'; repoId: string; filePath: string }
   | { type: 'COMMIT_DELETE_FILE'; requestId: string; repoId: string; filePath: string }
