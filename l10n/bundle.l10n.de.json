@@ -325,7 +325,7 @@
   "Collapse all folders": "Alle Ordner reduzieren",
   "{0} to push, {1} to pull (total for branches in this folder)": "{0} zu pushen, {1} zu pullen (gesamt für Branches in diesem Ordner)",
   "Tag: {0} (current)": "Tag: {0} (aktuell)",
-  "Right-click for actions": "Rechtsklick für Aktionen",
+  "Click to focus the tagged commit · Double-click to filter · Right-click for git actions": "Klicken, um zum Commit des Tags zu springen · Doppelklick zum Filtern · Rechtsklick für Git-Aktionen",
   "Checkout \"{0}\"": "\"{0}\" auschecken",
   "Merge into current": "In aktuellen Branch mergen",
   "Push to remote...": "Auf das Remote pushen…",
