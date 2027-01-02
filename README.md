@@ -42,7 +42,7 @@ GitCharm brings a JetBrains-style Git experience to VS Code: a focused Commit Pa
   | **VS Code** | Native-style Staged Changes / Changes with inline stage/unstage |
 
 - **AI commit messages** written only from the files you're committing, streamed as they're generated.
-- **Gitmoji** (optional): a button and `:` completion insert emojis from the [gitmoji](https://gitmoji.dev) guide, as the emoji or its `:code:`, and commit messages can show the codes as emoji across GitCharm.
+- **Gitmoji** (optional): a button and `:` completion insert emojis from the [gitmoji](https://gitmoji.dev) guide, as the emoji or its `:code:`, and commit messages show the codes as emoji across GitCharm.
 - Tabs for **Sync** (commits to push and pull, with badges), **Shelf**, **Stash**, **Worktrees**, **Pull Requests** and **Issues** — each one can be hidden or reordered.
 
 <img src="media/screenshots/view_mode.png" alt="GitCharm view modes">
@@ -175,6 +175,7 @@ Some of the most useful commands:
 | `GitCharm: Push All` / `Sync All (Pull + Push)` | Pushes, or pulls then pushes, every repository. |
 | `GitCharm: Interactive Rebase...` | Rebases the current branch interactively. |
 | `GitCharm: Show File History` | Shows the Git history of the active file. |
+| `GitCharm: Show History for Selection` | Shows the commits that changed the lines selected in the active file. |
 | `GitCharm: Compare with...` | Diffs a file or folder against a branch, tag, or commit. |
 | `GitCharm: Toggle Git Annotations` | Shows or hides inline blame in the active editor. |
 | `GitCharm: Resolve Conflicts with AI` | Resolves the conflicts of the active file with AI. |
@@ -213,7 +214,8 @@ All settings are easiest to change from **GitCharm: Settings**. A selection of t
 | `gitcharm.issues.commitReferenceTemplate` | `#{number}` | Text inserted when referencing an issue, e.g. `Fixes #{number}`. |
 | `gitcharm.pullRequests.defaultMergeStrategy` | `merge` | Pre-selected merge strategy: `merge`, `squash`, `rebase` or `fastForward`. |
 | `gitcharm.pullRequests.deleteBranchAfterMerge` | `ask` | After merging a pull request: `ask`, `localAndRemote`, `remote`, `local` or `never`. |
-| `gitcharm.gitmoji` | `off` | Gitmoji button and `:` completion in the commit message, inserting the `emoji` or its `code`; with `emoji`, codes in commit messages show as emoji. |
+| `gitcharm.gitmoji` | `off` | Gitmoji button and `:` completion in the commit message, inserting the `emoji` or its `code`. |
+| `gitcharm.showGitmojiAsEmoji` | `true` | Gitmoji codes in commit messages (`:bug:`) show as their emoji (🐛). |
 | `gitcharm.mcp.enabled` | `false` | Run GitCharm's MCP server for coding agents. |
 | `gitcharm.ai.enabled` | `true` | Enable the AI features. |
 | `gitcharm.ai.provider` | `vscode-lm` | Default AI provider. |

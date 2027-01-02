@@ -65,16 +65,15 @@ test('the button inserts at the cursor, with spaces so it does not stick to the 
   assert.deepEqual(insertGitmojiAt('Title\n', 6, 6, '🐛'), { message: 'Title\n🐛 ', caret: 9 });
 });
 
-test('with Emoji, the gitmoji codes of a commit message are shown as their emoji', () => {
-  assert.equal(displayGitmojis(':bug: Fix login', 'emoji'), '🐛 Fix login');
-  assert.equal(displayGitmojis('feat: :sparkles: search\n\n:memo: docs too', 'emoji'), 'feat: ✨ search\n\n📝 docs too');
-  for (const g of gitmojis) assert.equal(displayGitmojis(g.code, 'emoji'), g.emoji, g.code);
+test('shown as emoji, the gitmoji codes of a commit message appear as their emoji', () => {
+  assert.equal(displayGitmojis(':bug: Fix login', true), '🐛 Fix login');
+  assert.equal(displayGitmojis('feat: :sparkles: search\n\n:memo: docs too', true), 'feat: ✨ search\n\n📝 docs too');
+  for (const g of gitmojis) assert.equal(displayGitmojis(g.code, true), g.emoji, g.code);
 });
 
-test('other :words:, and every message in the other modes, are shown as written', () => {
-  assert.equal(displayGitmojis(':not_a_gitmoji: Fix', 'emoji'), ':not_a_gitmoji: Fix');
-  assert.equal(displayGitmojis('Time 10:30:45', 'emoji'), 'Time 10:30:45');
-  assert.equal(displayGitmojis(':bug: Fix', 'code'), ':bug: Fix');
-  assert.equal(displayGitmojis(':bug: Fix', 'off'), ':bug: Fix');
-  assert.equal(displayGitmojis('🐛 Fix', 'code'), '🐛 Fix');
+test('other :words:, and every message with the setting off, are shown as written', () => {
+  assert.equal(displayGitmojis(':not_a_gitmoji: Fix', true), ':not_a_gitmoji: Fix');
+  assert.equal(displayGitmojis('Time 10:30:45', true), 'Time 10:30:45');
+  assert.equal(displayGitmojis(':bug: Fix', false), ':bug: Fix');
+  assert.equal(displayGitmojis('🐛 Fix', false), '🐛 Fix');
 });

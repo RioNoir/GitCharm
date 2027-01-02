@@ -1007,7 +1007,7 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
     }
   }
 
-  private async handleMessage(msg: CommitToHostMsg, _webview: vscode.Webview): Promise<void> {
+  private async handleMessage(msg: CommitToHostMsg, webview: vscode.Webview): Promise<void> {
     switch (msg.type) {
       case 'COMMIT_ACTIVE_TAB': {
         this.activeTab = msg.tab;
@@ -1589,6 +1589,13 @@ export class CommitPanelProvider implements vscode.WebviewViewProvider {
             ? vscode.l10n.t('{0} (Index ↔ HEAD)', msg.filePath)
             : vscode.l10n.t('{0} (Working Tree)', msg.filePath);
           await vscode.commands.executeCommand('vscode.diff', gitUri, absUri, title);
+        }
+        // git.openChange always focuses the diff, so a Space meant for the file list would be typed
+        // into the file (#168): take the focus back. Not for the undocked panel, an editor tab itself,
+        // which would come back in front of the diff.
+        if (msg.keepFocus && this.view && webview === this.view.webview) {
+          this.view.show(false);
+          this.post({ type: 'COMMIT_FOCUS_FILE_LIST' });
         }
         break;
       }

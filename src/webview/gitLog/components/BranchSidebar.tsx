@@ -24,6 +24,7 @@ interface Props {
   onFilterChange: (v: string) => void;
   onBranchFilterSelect: (branchName: string) => void;
   onBranchFocus: (branch: BranchInfo) => void;
+  onTagFocus: (tag: TagInfo) => void;
   onCheckout: (repoIds: string[], branchName: string) => void;
   onNewBranch: (repoIds: string[], fromBranch: string) => void;
   onMerge: (repoId: string, from: string) => void;
@@ -209,6 +210,7 @@ function ancestorFolderPaths(name: string): string[] {
 interface MergedTag {
   name: string;
   repoIds: string[];
+  instances: TagInfo[];
 }
 
 const EMPTY_NAMES: ReadonlySet<string> = new Set();
@@ -219,15 +221,16 @@ function buildMergedTags(tags: TagInfo[]): MergedTag[] {
     const existing = map.get(t.name);
     if (existing) {
       if (!existing.repoIds.includes(t.repoId)) existing.repoIds.push(t.repoId);
+      existing.instances.push(t);
     } else {
-      map.set(t.name, { name: t.name, repoIds: [t.repoId] });
+      map.set(t.name, { name: t.name, repoIds: [t.repoId], instances: [t] });
     }
   }
   return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export const BranchSidebar = forwardRef<HTMLDivElement, Props>(function BranchSidebar({
-  repos, branches, tags, filter, selectedBranchFilter, activeRepoId, onFilterChange, onBranchFilterSelect, onBranchFocus,
+  repos, branches, tags, filter, selectedBranchFilter, activeRepoId, onFilterChange, onBranchFilterSelect, onBranchFocus, onTagFocus,
   onCheckout, onNewBranch, onMerge, onRebase, onInteractiveRebase, onRename, onDelete, onFetchRepo: _onFetchRepo, onPull, onPush,
   onUpdateBranches, onDeleteBranches, onCheckoutTag, onMergeTag, onPushTag, onDeleteTag, hidden,
 }, ref) {
@@ -406,19 +409,28 @@ export const BranchSidebar = forwardRef<HTMLDivElement, Props>(function BranchSi
     return merged.instances.find(i => i.isHead) ?? merged.instances[0];
   }
 
-  function focusInstance(merged: MergedBranch): BranchInfo | undefined {
-    const candidates = merged.instances.filter(instance => !!instance.lastCommitHash);
+  // Which repo's branch or tag a click goes to: the one the log is filtered on, else the most recent.
+  function pickFocusInstance<T extends { repoId: string }>(candidates: T[], getDate: (instance: T) => string | undefined): T | undefined {
     const activeInstance = activeRepoId ? candidates.find(instance => instance.repoId === activeRepoId) : undefined;
     if (activeInstance) return activeInstance;
 
     const repoNames = new Map(repos.map(repo => [repo.id, repo.name]));
     return [...candidates].sort((a, b) => {
-      const aTimestamp = Date.parse(a.lastCommitDate ?? '');
-      const bTimestamp = Date.parse(b.lastCommitDate ?? '');
+      const aTimestamp = Date.parse(getDate(a) ?? '');
+      const bTimestamp = Date.parse(getDate(b) ?? '');
       const dateDifference = (Number.isNaN(bTimestamp) ? 0 : bTimestamp) - (Number.isNaN(aTimestamp) ? 0 : aTimestamp);
       if (dateDifference !== 0) return dateDifference;
       return (repoNames.get(a.repoId) ?? a.repoId).localeCompare(repoNames.get(b.repoId) ?? b.repoId);
     })[0];
+  }
+
+  function focusInstance(merged: MergedBranch): BranchInfo | undefined {
+    return pickFocusInstance(merged.instances.filter(instance => !!instance.lastCommitHash), instance => instance.lastCommitDate);
+  }
+
+  function focusTag(merged: MergedTag): void {
+    const instance = pickFocusInstance(merged.instances.filter(tag => !!tag.commitHash), tag => tag.date);
+    if (instance) onTagFocus(instance);
   }
 
   return (
@@ -547,6 +559,9 @@ export const BranchSidebar = forwardRef<HTMLDivElement, Props>(function BranchSi
               repoMap={repoMap}
               multiRepo={multiRepo}
               activeDetachedTags={activeDetachedTags}
+              selectedBranchFilter={selectedBranchFilter}
+              onTagFocus={focusTag}
+              onTagFilterSelect={onBranchFilterSelect}
               tagContextMenu={tagContextMenu}
               setTagContextMenu={setTagContextMenu}
               forceExpanded={!!filter}
@@ -640,6 +655,33 @@ export const BranchSidebar = forwardRef<HTMLDivElement, Props>(function BranchSi
   );
 });
 
+/**
+ * A row's click and double-click as separate actions: the click waits to see if a second one
+ * follows, so a double-click doesn't run both. `cancel` drops a click still waiting.
+ */
+function useClickOrDoubleClick(onClick: () => void, onDoubleClick: () => void) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancel = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  };
+  useEffect(() => cancel, []);
+  return {
+    cancel,
+    click: () => {
+      cancel();
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        onClick();
+      }, 300);
+    },
+    doubleClick: () => {
+      cancel();
+      onDoubleClick();
+    },
+  };
+}
+
 function BranchRow({ merged, section, repoMap, multiRepo, isFilterSelected, isSelected, isCtxActive, onContextMenu, onSelect, onClick, onDoubleClick, depth = 0, displayName }: {
   merged: MergedBranch;
   section: string;
@@ -660,11 +702,7 @@ function BranchRow({ merged, section, repoMap, multiRepo, isFilterSelected, isSe
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const primaryColor = primaryBranchColor();
-  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
-  }, []);
+  const clicks = useClickOrDoubleClick(onClick, onDoubleClick);
 
   return (
     <div
@@ -684,24 +722,14 @@ function BranchRow({ merged, section, repoMap, multiRepo, isFilterSelected, isSe
         // possible double-click, and the graph doesn't jump to the branch.
         if (e.metaKey || e.ctrlKey || e.shiftKey) {
           e.preventDefault();
-          if (clickTimerRef.current) { clearTimeout(clickTimerRef.current); clickTimerRef.current = null; }
+          clicks.cancel();
           onSelect(e.shiftKey ? 'range' : 'toggle');
           return;
         }
         onSelect('single');
-        if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
-        clickTimerRef.current = setTimeout(() => {
-          clickTimerRef.current = null;
-          onClick();
-        }, 300);
+        clicks.click();
       }}
-      onDoubleClick={() => {
-        if (clickTimerRef.current) {
-          clearTimeout(clickTimerRef.current);
-          clickTimerRef.current = null;
-        }
-        onDoubleClick();
-      }}
+      onDoubleClick={clicks.doubleClick}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect('single'); onClick(); } }}
       title={`${baseName}\n${l10n.t('Click to focus branch head · Double-click to filter · Right-click for git actions')}\n${l10n.t('Ctrl/Cmd+click or Shift+click to select several branches')}`}
     >
@@ -860,7 +888,8 @@ function BranchList({
 // merged into one alphabetical-by-name list at each level.
 function TagList({
   mergedTags, keyPrefix, collapsed, onToggleFolder,
-  repoMap, multiRepo, activeDetachedTags, tagContextMenu, setTagContextMenu, forceExpanded,
+  repoMap, multiRepo, activeDetachedTags, selectedBranchFilter, onTagFocus, onTagFilterSelect,
+  tagContextMenu, setTagContextMenu, forceExpanded,
 }: {
   mergedTags: MergedTag[];
   keyPrefix: string;
@@ -869,6 +898,9 @@ function TagList({
   repoMap: Record<string, RepoDotInfo>;
   multiRepo: boolean;
   activeDetachedTags: Set<string>;
+  selectedBranchFilter: string;
+  onTagFocus: (mergedTag: MergedTag) => void;
+  onTagFilterSelect: (tagName: string) => void;
   tagContextMenu: { mergedTag: MergedTag; x: number; y: number } | null;
   setTagContextMenu: (v: { mergedTag: MergedTag; x: number; y: number } | null) => void;
   forceExpanded?: boolean;
@@ -882,12 +914,15 @@ function TagList({
       repoMap={repoMap}
       multiRepo={multiRepo}
       isActive={activeDetachedTags.has(mt.name)}
+      isFilterSelected={selectedBranchFilter === mt.name}
       isCtxActive={tagContextMenu?.mergedTag.name === mt.name}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
         setTagContextMenu({ mergedTag: mt, x: e.clientX, y: e.clientY });
       }}
+      onClick={() => onTagFocus(mt)}
+      onDoubleClick={() => onTagFilterSelect(mt.name)}
     />
   );
 
@@ -1020,31 +1055,38 @@ function BranchTree<T>({ node, depth, keyPrefix, collapsedKeys, onToggleFolder, 
   );
 }
 
-function TagRow({ mergedTag, repoMap, multiRepo, isActive, isCtxActive, onContextMenu, depth = 0, displayName }: {
+function TagRow({ mergedTag, repoMap, multiRepo, isActive, isFilterSelected, isCtxActive, onContextMenu, onClick, onDoubleClick, depth = 0, displayName }: {
   mergedTag: MergedTag;
   repoMap: Record<string, RepoDotInfo>;
   multiRepo: boolean;
   isActive: boolean;
+  isFilterSelected: boolean;
   isCtxActive: boolean;
   onContextMenu: (e: React.MouseEvent) => void;
+  onClick: () => void;
+  onDoubleClick: () => void;
   depth?: number;
   displayName?: string;
 }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const primaryColor = primaryBranchColor();
+  const clicks = useClickOrDoubleClick(onClick, onDoubleClick);
 
   return (
     <div
       data-nav-row=""
       tabIndex={-1}
-      style={styles.branchRow(isActive, false, hovered, isCtxActive, depth, focused)}
+      style={styles.branchRow(isActive, isFilterSelected, hovered, isCtxActive, depth, focused)}
       onMouseEnter={(e) => { setHovered(true); focusOnHover(e.currentTarget); }}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onContextMenu={onContextMenu}
-      title={`${isActive ? l10n.t('Tag: {0} (current)', mergedTag.name) : l10n.t('Tag: {0}', mergedTag.name)}\n${l10n.t('Right-click for actions')}`}
+      onClick={clicks.click}
+      onDoubleClick={clicks.doubleClick}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
+      title={`${isActive ? l10n.t('Tag: {0} (current)', mergedTag.name) : l10n.t('Tag: {0}', mergedTag.name)}\n${l10n.t('Click to focus the tagged commit · Double-click to filter · Right-click for git actions')}`}
     >
       <span style={styles.chevronSpacer} />
       <Codicon name="tag" style={styles.branchIcon(false, isActive, primaryColor)} />
