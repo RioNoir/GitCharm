@@ -293,7 +293,8 @@ Each AI feature's instructions can be replaced. Empty uses the built-in default;
 
 | Setting | Default | Description |
 |:--|:--|:--|
-| `gitcharm.gitmoji` | `off` | Show a Gitmoji button next to the commit message, which inserts an emoji from the [gitmoji](https://gitmoji.dev) guide at the cursor: `emoji` inserts the character (🐛), `code` its code (`:bug:`). Typing `:` at the start of the message or of a word lists them too, narrowed as you type. With `emoji`, commit messages also show gitmoji codes as their emoji (`:bug:` as 🐛) in the Log Panel, the Commit Panel, pull requests, file history and blame; the commits themselves are unchanged. A change applies to open views after reloading the window. |
+| `gitcharm.gitmoji` | `off` | Show a Gitmoji button next to the commit message, which inserts an emoji from the [gitmoji](https://gitmoji.dev) guide at the cursor: `emoji` inserts the character (🐛), `code` its code (`:bug:`). Typing `:` at the start of the message or of a word lists them too, narrowed as you type. |
+| `gitcharm.showGitmojiAsEmoji` | `true` | Show gitmoji codes in commit messages as their emoji (`:bug:` as 🐛) in the Log Panel, the Commit Panel, pull requests, file history and blame, whatever `gitcharm.gitmoji` is; the commits themselves are unchanged. A change applies to open views after reloading the window. |
 
 ### Experimental
 

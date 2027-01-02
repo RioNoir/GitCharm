@@ -679,7 +679,7 @@ function EditorPreview({ get }: PreviewProps) {
 
 const GITMOJI_QUERY = 'bu';
 const GITMOJI_MESSAGE = 'Fix login redirect';
-/** The Log Panel's messages as stored: codes and an emoji, shown per the setting. */
+/** The Log Panel's messages as stored: codes and an emoji, shown per gitcharm.showGitmojiAsEmoji. */
 const GITMOJI_LOG = [
   { hash: 'a1b2c3d', message: ':sparkles: Add search filters', author: 'Alex Kim' },
   { hash: 'e4f5a6b', message: ':memo: Update the README', author: 'Sam Rivera' },
@@ -694,6 +694,7 @@ const GITMOJI_LOG = [
 function GitmojiPreview({ get }: PreviewProps) {
   const mode = toGitmojiMode(get<string>('gitmoji'));
   const on = mode !== 'off';
+  const asEmoji = get<boolean>('showGitmojiAsEmoji');
   // 0: empty; 1–2: ":", ":bu" with the list; 3: picked; 4–6: the message typed; 7–9: committed, in the log.
   const step = useLoop(10, 700, 6);
   const matches = filterGitmojis(gitmojis, GITMOJI_QUERY).slice(0, 4);
@@ -738,7 +739,7 @@ function GitmojiPreview({ get }: PreviewProps) {
       <div className="pv-panel">
         {log.map(c => (
           <div key={c.hash} className={`pv-graph-row${'isNew' in c ? ' pv-in selected' : ''}`}>
-            <span className="pv-grow pv-ellipsis">{displayGitmojis(c.message, mode)}</span>
+            <span className="pv-grow pv-ellipsis">{displayGitmojis(c.message, asEmoji)}</span>
             <span className="pv-muted">{c.author}</span>
             <span className="pv-muted mono">{c.hash}</span>
           </div>
@@ -746,11 +747,9 @@ function GitmojiPreview({ get }: PreviewProps) {
       </div>
       <div className="pv-footnote">
         <Codicon name="info" />{' '}
-        {mode === 'emoji'
+        {asEmoji
           ? l10n.t('Codes such as :bug: are shown as their emoji; the commits keep them as written.')
-          : mode === 'code'
-            ? l10n.t('Codes are inserted and shown as written, such as :bug:.')
-            : l10n.t('No Gitmoji button or : completion; commit messages are shown as written.')}
+          : l10n.t('Codes such as :bug: are shown as written.')}
       </div>
     </div>
   );
