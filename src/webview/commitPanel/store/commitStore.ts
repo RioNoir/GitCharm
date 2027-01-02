@@ -39,6 +39,10 @@ export interface CommitState {
   currentDiff: FileDiff | null;
   loadingDiff: boolean;
   commitMessage: string;
+  /**
+   * The amend in progress: the message field then holds the last commit's message, and `draft`
+   * the one typed before. `originalMessage` is undefined until the host has sent it.
+   */
   amend: { repoId: string; headHash: string; requestId: string; originalMessage?: string; draft: string } | null;
   viewAndSort: ViewAndSortSettings;
   shelveCollapsedKeys: Set<string>;
@@ -278,7 +282,6 @@ export const useCommitStore = create<CommitState>((set, get) => ({
   clearAmend: repoId => set(state => state.amend?.repoId === repoId
     ? { amend: null, commitMessage: state.amend.draft }
     : state),
-
   setViewAndSort: (partial) => set(s => ({ viewAndSort: { ...s.viewAndSort, ...partial } })),
   // shelveCollapsedKeys tracks *expanded* items — absence means collapsed (default)
   isShelveCollapsed: (key) => !get().shelveCollapsedKeys.has(key),

@@ -1086,9 +1086,15 @@ function App() {
   const repos = sortRepos(visibleRepos, repoSortMode, store.repoMetas);
   const changedRepos = repos.filter(r => r.stagedFiles.length > 0 || r.unstagedFiles.length > 0);
   const changesRepos = hideReposWithoutChanges ? changedRepos : repos;
-  const amendTarget = getAmendTarget(getCommitTargets(store, vscodeSelectedRepos));
-  const amendRepoId = amendTarget?.repoId;
-  const amendHeadHash = amendTarget?.headHash;
+  const commitTargets = getCommitTargets(store, vscodeSelectedRepos);
+  const amendTarget = getAmendTarget(commitTargets);
+  // With no files selected the amend stays, so unticking them to pick others doesn't lose the
+  // edited message; it ends when another repo is selected or HEAD moves.
+  const amendRepo = amendTarget ?? (commitTargets.length === 0 && store.amend
+    ? { repoId: store.amend.repoId, headHash: store.status?.repos.find(r => r.repoId === store.amend?.repoId)?.branch.headHash }
+    : undefined);
+  const amendRepoId = amendRepo?.repoId;
+  const amendHeadHash = amendRepo?.headHash;
   const amend = store.amend?.repoId === amendRepoId && store.amend?.headHash === amendHeadHash
     ? store.amend
     : null;
@@ -2038,7 +2044,7 @@ function App() {
             message={store.commitMessage}
             repoStatuses={changesRepos}
             repoMetas={store.repoMetas}
-            amendEnabled={!!amendTarget && !store.loading}
+            amendEnabled={(!!amendTarget || !!amend) && !store.loading}
             amend={!!amend}
             amendLoading={!!amend && amend.originalMessage === undefined}
             amendNoEdit={!!amend && amend.originalMessage === store.commitMessage}
@@ -2065,11 +2071,11 @@ function App() {
             }}
             onMessageChange={msg => store.setCommitMessage(msg)}
             onAmendToggle={() => {
-              if (!amendTarget) return;
               if (amend) {
                 store.clearAmend(amend.repoId);
                 return;
               }
+              if (!amendTarget) return;
               const requestId = generateId();
               store.setAmend({ ...amendTarget, requestId, draft: store.commitMessage });
               send({ type: 'COMMIT_GET_LAST_COMMIT_MESSAGE', requestId, repoId: amendTarget.repoId });

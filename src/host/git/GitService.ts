@@ -2506,7 +2506,8 @@ export class GitService {
   async getLastCommitMessage(): Promise<{ headHash: string; message: string }> {
     const headHash = await this.readFullHash();
     if (!headHash) throw new Error(vscode.l10n.t('No commit to amend.'));
-    const message = await this.git.raw(['log', '-1', '--format=format:%B', headHash, '--']);
+    // %B ends with a newline, which would show as an empty line in the commit message
+    const message = (await this.git.raw(['log', '-1', '--format=format:%B', headHash, '--'])).trimEnd();
     return { headHash, message };
   }
 

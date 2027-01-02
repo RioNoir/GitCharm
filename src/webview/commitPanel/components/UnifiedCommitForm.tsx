@@ -298,7 +298,6 @@ export function UnifiedCommitForm({
   const rebasing = commitTargets.find(r => r.mergeRebaseState === 'rebase')
     ?? (commitTargets.length === 0 ? syncRepos.find(r => r.mergeRebaseState === 'rebase') : undefined);
 
-
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gitmojiSuggest = useGitmojiSuggest(textareaRef, gitmojiMode, onMessageChange);
   /** Where the cursor was when the message box last had focus — a button click takes the focus away before inserting. */

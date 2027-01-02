@@ -5,7 +5,7 @@ All notable changes to GitCharm are documented in this file.
 ## Unreleased
 
 ### 🐛 Bug Fixes
-- **Amend last commit** stays visible and is available when a single repository is selected and has a commit, including branches without an upstream and branches up to date with their upstream. Its label matches the Commit button text size, and the regular commit draft is preserved when the panel reloads during Amend.
+- **Amend last commit** is always shown in the Commit Panel, and available whenever a single repository with a commit is selected: it was hidden on branches without an upstream or in sync with it. Its label is as large as the Commit button's. While amending, the message field holds the last commit's message, and the one typed before comes back afterwards; if HEAD moves meanwhile, the amend is called off instead of rewriting another commit, closes [#176](https://github.com/RioNoir/GitCharm/issues/176) in [#177](https://github.com/RioNoir/GitCharm/pull/177) by [@hw0726](https://github.com/hw0726)
 
 ## v0.12.0
 
