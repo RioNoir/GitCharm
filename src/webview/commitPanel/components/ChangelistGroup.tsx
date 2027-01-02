@@ -40,7 +40,7 @@ interface Props {
   setDirsCollapsed: (dirKeys: string[], collapsed: boolean) => void;
   onToggleFile: (repoId: string, path: string) => void;
   onSetFiles: (repoId: string, paths: string[], selected: boolean) => void;
-  onSelectFile: (file: FileStatus) => void;
+  onSelectFile: (file: FileStatus, focusEditor?: boolean) => void;
   onContextMenu: (e: React.MouseEvent, file: FileStatus) => void;
   onFolderContextMenu: (e: React.MouseEvent, repoId: string, folderPath: string, files: FileStatus[]) => void;
   onOpenFile: (file: FileStatus) => void;
@@ -259,7 +259,7 @@ interface RepoSubGroupProps {
   setDirsCollapsed: (dirKeys: string[], collapsed: boolean) => void;
   onToggleFile: (repoId: string, path: string) => void;
   onSetFiles: (repoId: string, paths: string[], selected: boolean) => void;
-  onSelectFile: (file: FileStatus) => void;
+  onSelectFile: (file: FileStatus, focusEditor?: boolean) => void;
   onContextMenu: (e: React.MouseEvent, file: FileStatus) => void;
   onFolderContextMenu: (e: React.MouseEvent, repoId: string, folderPath: string, files: FileStatus[]) => void;
   onOpenFile: (file: FileStatus) => void;

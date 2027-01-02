@@ -658,6 +658,9 @@ function App() {
               store.setPendingScrollTarget({ hash: branch.lastCommitHash, repoId: branch.repoId });
             }
           }}
+          onTagFocus={(tag) => {
+            if (tag.commitHash) store.setPendingScrollTarget({ hash: tag.commitHash, repoId: tag.repoId });
+          }}
           onCheckout={(repoIds, branch) => {
             repoIds.forEach(repoId => {
               getVsCodeApi().postMessage({ type: 'LOG_CHECKOUT', requestId: generateId(), repoId, branchName: branch } satisfies LogToHostMsg);

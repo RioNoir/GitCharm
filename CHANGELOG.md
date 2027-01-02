@@ -6,9 +6,12 @@ All notable changes to GitCharm are documented in this file.
 
 ### ✨ New Features
 - **Show History for Selection**, in the editor's context menu when something is selected and in the Command Palette, lists only the commits that changed the selected lines, as in JetBrains IDEs. They're followed through renames and through uncommitted changes around them, and clicking a commit opens its diff at those lines, closes [#175](https://github.com/RioNoir/GitCharm/issues/175) by [@KaKi87](https://github.com/KaKi87)
+- Gitmoji codes in commit messages show as their emoji (`:bug:` as 🐛) in the Log Panel, the Commit Panel, pull requests, file history and blame whatever the Gitmoji button inserts, also with the button off. Until now only inserting emojis turned this on, so whoever writes the codes saw them raw. **Show codes as emoji** in GitCharm's Gitmoji settings (`gitcharm.showGitmojiAsEmoji`, on by default) shows messages as written again, closes [#167](https://github.com/RioNoir/GitCharm/issues/167) by [@KaKi87](https://github.com/KaKi87)
 
 ### 🐛 Bug Fixes
 - File History opens the diffs of commits made before the file was renamed, which looked for it under its current name, and shows the history of a file in a submodule
+- Clicking a file in the Commit Panel previews its changes and keeps the keyboard on the file list, as in VS Code's own views, so Space ticks or unticks the file for the commit instead of being typed into the file opened, and the arrows move to the next one. Enter opens the changes and moves the keyboard there. Space also ticks submodules now, closes [#168](https://github.com/RioNoir/GitCharm/issues/168) by [@KaKi87](https://github.com/KaKi87)
+- Tags in the Log Panel's branch list respond to clicks as branches do: a click goes to the commit the tag points at, a double-click filters the log by the tag, and Enter or Space on a tag reached with the keyboard goes to its commit, closes [#169](https://github.com/RioNoir/GitCharm/issues/169) by [@sunzhusz](https://github.com/sunzhusz)
 
 ## v0.12.0
 

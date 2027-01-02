@@ -23,6 +23,7 @@ import { fileHistoryArgs, lineHistoryArgs, parseFileHistory, parseLineHistory, t
 import { compareRangeArgs, isSafeCompareRef } from './compareRange';
 import { effectiveRemoteUrl } from './remoteUrl';
 import { LOG_REF_NAMESPACES, logRevisionArgs } from './logRefs';
+import { parseTagList, TAG_LIST_ARGS, type TagRef } from './tags';
 import { foldCommitChanges, parseRawLogChanges } from './combinedChanges';
 import { parseDiff, detectLanguage } from './DiffParser';
 import { getOrOpenVscodeRepository, getVscodeRepository } from './VscodeGitApi';
@@ -2312,49 +2313,12 @@ export class GitService {
     return (await this.git.revparse(['--verify', ref])).trim();
   }
 
-  async getTags(): Promise<Array<{
-    name: string;
-    hash: string;
-    date: string;
-    dateRelative?: string;
-    message?: string;
-    author?: string;
-  }>> {
+  async getTags(): Promise<TagRef[]> {
     return this.cachedByRefs('tags', () => this.readTags());
   }
 
-  private async readTags(): Promise<Array<{
-    name: string;
-    hash: string;
-    date: string;
-    dateRelative?: string;
-    message?: string;
-    author?: string;
-  }>> {
-    // Use %(refname:strip=2) instead of %(refname:short) to always strip refs/tags/
-    // prefix — %(refname:short) may return "tags/<name>" when a branch with the
-    // same name exists, which causes display and matching issues.
-    // %(objectname:short) and %(creatordate) reflect the tag object itself for annotated
-    // tags; %(*authorname)/%(*contents:subject) fall back to the pointed-at commit for both
-    // annotated and lightweight tags (empty %(*...) fields when not applicable).
-    const out = await this.git.raw([
-      'tag', '--sort=-creatordate',
-      '--format=%(refname:strip=2)%09%(objectname:short)%09%(creatordate:iso)%09%(creatordate:relative)%09%(*authorname)%(authorname)%09%(*contents:subject)%(contents:subject)',
-    ]).catch(() => '');
-    return out.trim().split('\n').filter(Boolean).map(line => {
-      // Subject (the trailing field) may itself contain a literal tab — reassemble the
-      // remainder instead of a straight positional split so it isn't silently truncated.
-      const [name, hash, date, dateRelative, author, ...messageParts] = line.split('\t');
-      const message = messageParts.join('\t');
-      return {
-        name: name.trim(),
-        hash: hash.trim(),
-        date: date.trim(),
-        dateRelative: dateRelative?.trim() || undefined,
-        author: author?.trim() || undefined,
-        message: message?.trim() || undefined,
-      };
-    });
+  private async readTags(): Promise<TagRef[]> {
+    return parseTagList(await this.git.raw(TAG_LIST_ARGS).catch(() => ''));
   }
 
   async getTagsForCommit(hash: string): Promise<string[]> {

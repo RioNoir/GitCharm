@@ -1596,6 +1596,12 @@
             "default": "off",
             "description": "%config.gitmoji.description%"
           },
+          "gitcharm.showGitmojiAsEmoji": {
+            "order": 59,
+            "type": "boolean",
+            "default": true,
+            "description": "%config.showGitmojiAsEmoji.description%"
+          },
           "gitcharm.dateFormat": {
             "order": 60,
             "type": "string",
