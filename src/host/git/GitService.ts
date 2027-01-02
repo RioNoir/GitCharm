@@ -271,9 +271,9 @@ export class GitService {
     return this.cachedByRefs('headHash', () => this.readFullHash(), fingerprint);
   }
 
-  private async readFullHash(): Promise<string | undefined> {
+  async readFullHash(): Promise<string | undefined> {
     try {
-      return (await this.git.raw(['rev-parse', 'HEAD'])).trim() || undefined;
+      return (await this.git.raw(['rev-parse', '--verify', 'HEAD^{commit}'])).trim() || undefined;
     } catch {
       return undefined;
     }
@@ -344,6 +344,7 @@ export class GitService {
         aheadBehind: (head?.upstream && head.ahead !== undefined && head.behind !== undefined)
           ? { ahead: head.ahead, behind: head.behind }
           : undefined,
+        headHash: head?.commit ?? await this.getFullHash(),
         detachedTag,
         detachedHash,
         detachedFullHash,
@@ -514,6 +515,7 @@ export class GitService {
         aheadBehind: (head?.upstream && head.ahead !== undefined && head.behind !== undefined)
           ? { ahead: head.ahead, behind: head.behind }
           : undefined,
+        headHash: head?.commit ?? await this.getFullHash(),
         detachedTag,
         detachedHash,
         detachedFullHash,
@@ -539,6 +541,7 @@ export class GitService {
       isRemote: false,
       upstream: status.tracking ?? undefined,
       aheadBehind: status.tracking ? { ahead: status.ahead, behind: status.behind } : undefined,
+      headHash: await this.getFullHash(fingerprint),
       detachedTag,
       detachedHash,
       detachedFullHash,
@@ -1439,15 +1442,21 @@ export class GitService {
       .catch(() => this.git.checkout(['--', filePath]));
   }
 
-  async commit(message: string, amend: boolean, credentials?: { gitName: string; gitEmail: string }, log?: (s: string) => void): Promise<string> {
+  async commit(message: string, amend: boolean, credentials?: { gitName: string; gitEmail: string }, log?: (s: string) => void, amendOptions?: { headHash: string; noEdit: boolean }): Promise<string> {
     log?.(`GitService.commit — credentials=${JSON.stringify(credentials)} amend=${amend}`);
     await guardProtectedBranch('commit', this.rootPath, await this.headBranchName());
     const signoff = vscode.workspace.getConfiguration('gitcharm').get<boolean>('commitSignoff', false);
-    if (credentials?.gitName && credentials?.gitEmail) {
+    if (amendOptions && await this.readFullHash() !== amendOptions.headHash) {
+      throw new Error(vscode.l10n.t('HEAD changed. Select Amend last commit again.'));
+    }
+    const noEdit = amend && amendOptions?.noEdit;
+    if (noEdit || (credentials?.gitName && credentials?.gitEmail)) {
+      const identityFlags = credentials?.gitName && credentials?.gitEmail
+        ? ['-c', `user.name=${credentials.gitName}`, '-c', `user.email=${credentials.gitEmail}`]
+        : [];
       const flags = [
-        '-c', `user.name=${credentials.gitName}`,
-        '-c', `user.email=${credentials.gitEmail}`,
-        'commit', '-m', message,
+        ...identityFlags,
+        'commit', ...(noEdit ? ['--no-edit'] : ['-m', message]),
         ...(amend ? ['--amend'] : []),
         ...(signoff ? ['--signoff'] : []),
       ];
@@ -2432,15 +2441,12 @@ export class GitService {
     };
   }
 
-  async getLastCommitMessage(): Promise<string> {
-    const vsRepo = this.vsRepo();
-    if (vsRepo) {
-      try {
-        const commit = await vsRepo.getCommit('HEAD');
-        return commit.message;
-      } catch { /* */ }
-    }
-    return (await this.git.log(['-1', '--format=%s'])).latest?.message ?? '';
+  async getLastCommitMessage(): Promise<{ headHash: string; message: string }> {
+    const headHash = await this.readFullHash();
+    if (!headHash) throw new Error(vscode.l10n.t('No commit to amend.'));
+    // %B ends with a newline, which would show as an empty line in the commit message
+    const message = (await this.git.raw(['log', '-1', '--format=format:%B', headHash, '--'])).trimEnd();
+    return { headHash, message };
   }
 
   // ── Stash operations ──────────────────────────────────────────────────────

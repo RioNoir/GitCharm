@@ -4,7 +4,7 @@ import { isImeComposing } from '../shared/ime';
 import React, { useEffect, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isEmbedded } from '../shared/embedded';
-import { useCommitStore } from './store/commitStore';
+import { useCommitStore, type CommitState } from './store/commitStore';
 import { ProjectGroup } from './components/ProjectGroup';
 import { ChangelistView } from './components/ChangelistView';
 import { VscodeView } from './components/VscodeView';
@@ -258,6 +258,43 @@ const CHANGELIST_HEADER_ITEMS_CUSTOM = (): ContextMenuEntry[] => [
 
 type TabId = 'changes' | 'shelf' | 'stash' | 'push' | 'worktree' | 'pullrequests' | 'issues';
 
+function getCommitTargets(state: CommitState, vscodeSelectedRepos: Set<string>) {
+  const currentRepos = state.status?.repos ?? [];
+  if (state.changesViewMode === 'vscode') {
+    return currentRepos
+      .filter(r => r.stagedFiles.length > 0 && vscodeSelectedRepos.has(r.repoId))
+      .map(r => ({ repoId: r.repoId, repoStatus: r, filesToStage: [], filesToUnstage: [] }));
+  }
+  return currentRepos
+    .filter(r => state.repoSelections[r.repoId] !== false)
+    .map(r => {
+      const repoId = r.repoId;
+      const selectedPaths = new Set(state.getSelectedFilesForRepo(repoId));
+      const stagedPaths = new Set(r.stagedFiles.map(f => f.path));
+      const unstagedPaths = new Set(r.unstagedFiles.map(f => f.path));
+      // A partially staged file ticked whole has its unstaged changes staged too; one left
+      // partially selected is committed as staged.
+      const filesToStage = Array.from(selectedPaths).filter(p =>
+        (!stagedPaths.has(p) || unstagedPaths.has(p)) && !state.isFilePartial(repoId, p));
+      const filesToUnstage = r.stagedFiles.map(f => f.path).filter(p => !selectedPaths.has(p));
+      return { repoId, repoStatus: r, filesToStage, filesToUnstage };
+    })
+    .filter(r => {
+      const { repoStatus } = r;
+      const stagedAfter = new Set(repoStatus.stagedFiles.map(f => f.path));
+      for (const p of r.filesToUnstage) stagedAfter.delete(p);
+      for (const p of r.filesToStage) stagedAfter.add(p);
+      return stagedAfter.size > 0;
+    });
+}
+
+function getAmendTarget(targets: ReturnType<typeof getCommitTargets>) {
+  if (targets.length !== 1) return undefined;
+  const target = targets[0];
+  const headHash = target.repoStatus.branch.headHash;
+  return headHash ? { repoId: target.repoId, headHash } : undefined;
+}
+
 function App() {
   const store = useCommitStore();
   const pendingRef = useRef<Map<string, (msg: HostToCommitMsg) => void>>(new Map());
@@ -321,18 +358,16 @@ function App() {
   // Track unstaged file counts per repo to detect new changes for auto-expand in vscode mode
   const prevUnstagedCountsRef = useRef<Map<string, number>>(new Map());
   // The in-flight commit, so its message is only cleared once the commit succeeded.
-  const pendingCommitRef = useRef<{ requestId: string; repoIds: string[] } | null>(null);
+  const pendingCommitRef = useRef<{ requestId: string; repoIds: string[]; isAmend: boolean } | null>(null);
 
-  // Persist the commit message draft to workspaceState (host-side), debounced so typing
-  // doesn't post a message per keystroke. Scoped per-workspace by the host, unlike the
-  // webview's shared-origin localStorage.
-  const commitMessage = useCommitStore(s => s.commitMessage);
+  // Persist the ordinary draft per workspace. The Amend editor is temporary.
+  const commitDraft = useCommitStore(s => s.amend?.draft ?? s.commitMessage);
   useEffect(() => {
     const timer = setTimeout(() => {
-      getVsCodeApi().postMessage({ type: 'COMMIT_PERSIST_MESSAGE', message: commitMessage } satisfies CommitToHostMsg);
+      getVsCodeApi().postMessage({ type: 'COMMIT_PERSIST_MESSAGE', message: commitDraft } satisfies CommitToHostMsg);
     }, 400);
     return () => clearTimeout(timer);
-  }, [commitMessage]);
+  }, [commitDraft]);
 
   // ── Vscode mode: repo selection for commit ───────────────────────────────
   const [vscodeSelectedRepos, setVscodeSelectedRepos] = useState<Set<string>>(new Set());
@@ -574,13 +609,13 @@ function App() {
         case 'COMMIT_OP_RESULT':
           store.setLoading(false);
           if (pendingCommitRef.current?.requestId === msg.requestId) {
-            const { repoIds } = pendingCommitRef.current;
+            const { repoIds, isAmend } = pendingCommitRef.current;
             pendingCommitRef.current = null;
             // Only repos that actually committed consume the message/amend flag — a
             // rejecting hook or missing identity in one repo of a multi-repo commit
             // must not cost the user what they typed for the repos that did succeed.
             if (msg.ok) {
-              if (!keepCommitMessageRef.current) store.setCommitMessage('');
+              if (!isAmend && !keepCommitMessageRef.current) store.setCommitMessage('');
               repoIds.forEach(id => store.clearAmend(id));
             } else if (msg.succeededRepoIds?.length) {
               msg.succeededRepoIds.forEach(id => store.clearAmend(id));
@@ -607,19 +642,38 @@ function App() {
           }
           messageBeforeGenerate.current = null;
           break;
-        case 'COMMIT_LAST_COMMIT_MESSAGE_RESULT':
-          if (msg.message && !useCommitStore.getState().commitMessage.trim()) {
-            store.setCommitMessage(msg.message);
+        case 'COMMIT_LAST_COMMIT_MESSAGE_RESULT': {
+          const current = useCommitStore.getState();
+          const amend = current.amend;
+          if (!amend || amend.requestId !== msg.requestId) break;
+          if (msg.error || amend.headHash !== msg.headHash) {
+            current.clearAmend(amend.repoId);
+            notifyError(msg.error ?? l10n.t('HEAD changed. Select Amend last commit again.'));
+            break;
           }
+          current.setAmend({ ...amend, originalMessage: msg.message });
+          if (current.commitMessage === amend.draft) current.setCommitMessage(msg.message);
           break;
+        }
         case 'COMMIT_SET_MESSAGE':
           if (msg.ifEmpty && useCommitStore.getState().commitMessage.trim()) break;
           if (msg.ifEquals !== undefined && useCommitStore.getState().commitMessage.trim() !== msg.ifEquals.trim()) break;
           store.setCommitMessage(msg.message);
           break;
-        case 'COMMIT_PERSISTED_MESSAGE_RESULT':
-          if (!useCommitStore.getState().commitMessage.trim()) store.setCommitMessage(msg.message);
+        case 'COMMIT_PERSISTED_MESSAGE_RESULT': {
+          const current = useCommitStore.getState();
+          if (current.amend) {
+            if (!current.amend.draft.trim()) {
+              current.setAmend({ ...current.amend, draft: msg.message });
+              if (current.amend.originalMessage === undefined && !current.commitMessage.trim()) {
+                current.setCommitMessage(msg.message);
+              }
+            }
+          } else if (!current.commitMessage.trim()) {
+            current.setCommitMessage(msg.message);
+          }
           break;
+        }
         case 'SHELVE_LIST_RESULT':
           setShelveLoading(prev => ({ ...prev, [msg.repoId]: false }));
           if (msg.error) {
@@ -1065,6 +1119,25 @@ function App() {
   const repos = sortRepos(visibleRepos, repoSortMode, store.repoMetas);
   const changedRepos = repos.filter(r => r.stagedFiles.length > 0 || r.unstagedFiles.length > 0);
   const changesRepos = hideReposWithoutChanges ? changedRepos : repos;
+  const commitTargets = getCommitTargets(store, vscodeSelectedRepos);
+  const amendTarget = getAmendTarget(commitTargets);
+  // With no files selected the amend stays, so unticking them to pick others doesn't lose the
+  // edited message; it ends when another repo is selected or HEAD moves.
+  const amendRepo = amendTarget ?? (commitTargets.length === 0 && store.amend
+    ? { repoId: store.amend.repoId, headHash: store.status?.repos.find(r => r.repoId === store.amend?.repoId)?.branch.headHash }
+    : undefined);
+  const amendRepoId = amendRepo?.repoId;
+  const amendHeadHash = amendRepo?.headHash;
+  const amend = store.amend?.repoId === amendRepoId && store.amend?.headHash === amendHeadHash
+    ? store.amend
+    : null;
+  useLayoutEffect(() => {
+    const current = useCommitStore.getState();
+    const previous = current.amend;
+    if (!previous || (previous.repoId === amendRepoId && previous.headHash === amendHeadHash)) return;
+    current.clearAmend(previous.repoId);
+  }, [amendRepoId, amendHeadHash]);
+
   const metaMap = new Map(store.repoMetas.map(m => [m.id, m]));
   const multiRepo = repos.length >= 1;
   const changesMultiRepo = changesRepos.length >= 1;
@@ -1538,76 +1611,24 @@ function App() {
   // ── Commit action ─────────────────────────────────────────────────────────
 
   const doCommit = (andPush: boolean, openPullRequest = false) => {
-    if (!store.commitMessage.trim()) return;
-    // Read fresh state at commit time to avoid stale closure values
     const freshState = useCommitStore.getState();
-    const currentRepos = freshState.status?.repos ?? [];
-
-    // Amend is only ever valid when exactly one repo is the commit target and that repo
-    // is ahead of its upstream — the same condition that shows the Amend checkbox in
-    // UnifiedCommitForm. amendFlags can stay "armed" after the checkbox is hidden (e.g.
-    // after a push drops `ahead` to 0, or after switching to a multi-repo selection), so
-    // re-check the condition here rather than trusting the stored flag as-is.
-    const resolveAmend = (repoId: string, targetCount: number): boolean => {
-      if (targetCount !== 1) return false;
-      if (!(freshState.amendFlags[repoId] ?? false)) return false;
-      const repoStatus = currentRepos.find(rs => rs.repoId === repoId);
-      return (repoStatus?.branch.aheadBehind?.ahead ?? 0) > 0;
-    };
-
-    // In vscode mode, commit only what's already staged — no stage/unstage manipulation
-    if (freshState.changesViewMode === 'vscode') {
-      const selectedSet = vscodeSelectedRepos;
-      const candidates = currentRepos.filter(r => r.stagedFiles.length > 0 && selectedSet.has(r.repoId));
-      const targets = candidates.map(r => ({
-        repoId: r.repoId,
-        message: freshState.commitMessage,
-        amend: resolveAmend(r.repoId, candidates.length),
-        filesToStage: [],
-        filesToUnstage: [],
-      }));
-      if (targets.length === 0) return;
-      store.setLoading(true);
-
-      const requestId = generateId();
-      pendingCommitRef.current = { requestId, repoIds: targets.map(t => t.repoId) };
-      getVsCodeApi().postMessage({ type: 'COMMIT_DO_COMMIT_MULTI', requestId, repos: targets, andPush, openPullRequest } satisfies CommitToHostMsg);
-      return;
-    }
-
-    const candidates = currentRepos
-      .filter(r => freshState.repoSelections[r.repoId] !== false)
-      .map(r => {
-        const repoId = r.repoId;
-        const selectedPaths = new Set(freshState.getSelectedFilesForRepo(repoId));
-        const stagedPaths = new Set(r.stagedFiles.map(f => f.path));
-        const unstagedPaths = new Set(r.unstagedFiles.map(f => f.path));
-        // A partially staged file ticked whole has its unstaged changes staged too; one left
-        // partially selected is committed as staged.
-        const filesToStage = Array.from(selectedPaths).filter(p =>
-          (!stagedPaths.has(p) || unstagedPaths.has(p)) && !freshState.isFilePartial(repoId, p));
-        const filesToUnstage = r.stagedFiles.map(f => f.path).filter(p => !selectedPaths.has(p));
-        return { repoId, filesToStage, filesToUnstage };
-      })
-      .filter(r => {
-        const repoStatus = currentRepos.find(rs => rs.repoId === r.repoId)!;
-        const stagedAfter = new Set(repoStatus.stagedFiles.map(f => f.path));
-        for (const p of r.filesToUnstage) stagedAfter.delete(p);
-        for (const p of r.filesToStage) stagedAfter.add(p);
-        return stagedAfter.size > 0;
-      });
-    const targets = candidates.map(r => ({
-      repoId: r.repoId,
+    const candidates = getCommitTargets(freshState, vscodeSelectedRepos);
+    const amend = freshState.amend;
+    const target = getAmendTarget(candidates);
+    if (amend && (amend.repoId !== target?.repoId || amend.headHash !== target.headHash || amend.originalMessage === undefined)) return;
+    const noEdit = !!amend && freshState.commitMessage === amend.originalMessage;
+    if (freshState.loading || (!noEdit && !freshState.commitMessage.trim()) || candidates.length === 0) return;
+    const targets = candidates.map(({ repoId, filesToStage, filesToUnstage }) => ({
+      repoId,
       message: freshState.commitMessage,
-      amend: resolveAmend(r.repoId, candidates.length),
-      filesToStage: r.filesToStage,
-      filesToUnstage: r.filesToUnstage,
+      amend: amend ? { headHash: amend.headHash, noEdit } : undefined,
+      filesToStage,
+      filesToUnstage,
     }));
-    if (targets.length === 0) return;
     store.setLoading(true);
     store.setError(null);
     const requestId = generateId();
-    pendingCommitRef.current = { requestId, repoIds: targets.map(t => t.repoId) };
+    pendingCommitRef.current = { requestId, repoIds: targets.map(t => t.repoId), isAmend: !!amend };
     getVsCodeApi().postMessage({ type: 'COMMIT_DO_COMMIT_MULTI', requestId, repos: targets, andPush, openPullRequest } satisfies CommitToHostMsg);
   };
 
@@ -2056,7 +2077,10 @@ function App() {
             message={store.commitMessage}
             repoStatuses={changesRepos}
             repoMetas={store.repoMetas}
-            amendFlags={store.amendFlags}
+            amendEnabled={(!!amendTarget || !!amend) && !store.loading}
+            amend={!!amend}
+            amendLoading={!!amend && amend.originalMessage === undefined}
+            amendNoEdit={!!amend && amend.originalMessage === store.commitMessage}
             loading={store.loading}
             changesViewMode={store.changesViewMode}
             defaultCommitAction={store.defaultCommitAction}
@@ -2079,12 +2103,15 @@ function App() {
               }
             }}
             onMessageChange={msg => store.setCommitMessage(msg)}
-            onAmendToggle={repoId => {
-              const newValue = !(store.amendFlags[repoId] ?? false);
-              store.setAmend(repoId, newValue);
-              if (newValue) {
-                send({ type: 'COMMIT_GET_LAST_COMMIT_MESSAGE', requestId: generateId(), repoId } satisfies CommitToHostMsg);
+            onAmendToggle={() => {
+              if (amend) {
+                store.clearAmend(amend.repoId);
+                return;
               }
+              if (!amendTarget) return;
+              const requestId = generateId();
+              store.setAmend({ ...amendTarget, requestId, draft: store.commitMessage });
+              send({ type: 'COMMIT_GET_LAST_COMMIT_MESSAGE', requestId, repoId: amendTarget.repoId });
             }}
             onCommit={() => doCommit(false)}
             onCommitAndPush={() => doCommit(true)}

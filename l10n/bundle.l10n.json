@@ -993,6 +993,7 @@
   "Add to Git": "Add to Git",
   "Rename Changelist…": "Rename Changelist…",
   "Delete Changelist": "Delete Changelist",
+  "HEAD changed. Select Amend last commit again.": "HEAD changed. Select Amend last commit again.",
   "Conflicts in 1 file — merge editor opened": "Conflicts in 1 file — merge editor opened",
   "Conflicts in {0} files — merge editor opened": "Conflicts in {0} files — merge editor opened",
   "Commit/Tab title: the tab with the commit form and changed files": {
@@ -1982,6 +1983,7 @@
   "Select repositories to show again": "Select repositories to show again",
   "Hidden Repositories": "Hidden Repositories",
   "Repo not found": "Repo not found",
+  "Select one repository to amend.": "Select one repository to amend.",
   "No remote configured": "No remote configured",
   "Cannot push — no remote configured for: {0}. Add a remote first (git remote add <name> <url>).": "Cannot push — no remote configured for: {0}. Add a remote first (git remote add <name> <url>).",
   "Committing 1 repository": "Committing 1 repository",
@@ -2128,6 +2130,7 @@
   "pulled (rebase)": "pulled (rebase)",
   "No changes found for {0} in {1}": "No changes found for {0} in {1}",
   "Failed to cherry-pick selected changes: {0}": "Failed to cherry-pick selected changes: {0}",
+  "No commit to amend.": "No commit to amend.",
   "Submodule is in detached HEAD — checkout a branch before pushing.": "Submodule is in detached HEAD — checkout a branch before pushing.",
   "fetched (detached HEAD — use Update Submodule to advance to a new commit)": "fetched (detached HEAD — use Update Submodule to advance to a new commit)",
   "Unversioned Files": "Unversioned Files",
